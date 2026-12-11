@@ -1,0 +1,73 @@
+name: Validate Skills & Contracts
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Python validator unit tests
+        run: |
+          python3 -m unittest discover -s skills/lz-software-factory-lite/scripts -p "test_*.py" -v
+
+      - name: Validate example JSON and assemble standalone Decision Board
+        run: |
+          python3 skills/lz-software-factory-lite/scripts/validate_decision_json.py \
+            skills/lz-software-factory-lite/assets/decision-data.example.json \
+            --template skills/lz-software-factory-lite/assets/decision-board-fui.html \
+            --out /tmp/lz-decision-preview.html
+          test -s /tmp/lz-decision-preview.html
+
+      - name: Check Skill frontmatter, internal links, and character hygiene
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          root = Path(".")
+          for skill_dir in sorted((root / "skills").iterdir()):
+              if not skill_dir.is_dir():
+                  continue
+              skill_md = skill_dir / "SKILL.md"
+              assert skill_md.is_file(), f"Missing SKILL.md in {skill_dir}"
+              text = skill_md.read_text(encoding="utf-8")
+              lines = text.splitlines()
+              assert len(lines) < 500, f"{skill_md} exceeds 500 lines ({len(lines)})"
+
+              match = re.match(r"^---\n(.*?)\n---\n", text, re.DOTALL)
+              assert match, f"Missing YAML frontmatter in {skill_md}"
+              fm = match.group(1)
+              name_m = re.search(r"^name:\s*(.+)$", fm, re.MULTILINE)
+              assert name_m, f"Missing name in {skill_md}"
+              skill_name = name_m.group(1).strip().strip('"\'')
+              assert skill_name == skill_dir.name, f"name {skill_name} != dir {skill_dir.name}"
+              assert re.fullmatch(r"[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?", skill_name), f"Invalid name: {skill_name}"
+
+              for rel in re.findall(r"\]\((\./[^)#]+)\)", text):
+                  target = (skill_dir / rel).resolve()
+                  assert target.exists(), f"Broken link {rel} in {skill_md}"
+                  parts = Path(rel).parts
+                  assert len(parts) <= 2, f"Nested link depth > 1: {rel} in {skill_md}"
+
+          for path in root.rglob("*"):
+              if ".git" in path.parts or not path.is_file():
+                  continue
+              if path.suffix in {".md", ".py", ".html", ".json", ".yml", ".yaml"}:
+                  raw = path.read_text(encoding="utf-8")
+                  assert "\u2014" not in raw, f"Em-dash found in {path}"
+                  assert "\u2013" not in raw, f"En-dash found in {path}"
+
+          print("ALL SKILL CHECKS PASSED")
+          PY

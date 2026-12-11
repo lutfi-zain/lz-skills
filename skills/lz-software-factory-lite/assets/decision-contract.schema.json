@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/lutfi-zain/lz-skills/skills/lz-software-factory-lite/assets/decision-contract.schema.json",
+  "title": "LZ Software Factory Decision Selector Contract",
+  "type": "object",
+  "required": ["schemaVersion", "lang", "meta", "ui", "output", "steps"],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "lang": { "type": "string", "minLength": 2 },
+    "meta": {
+      "type": "object",
+      "required": ["brandBadge", "pillarCode", "pillarName", "project"],
+      "properties": {
+        "brandBadge": { "type": "string", "minLength": 1 },
+        "pillarCode": { "type": "string", "minLength": 1 },
+        "pillarName": { "type": "string", "minLength": 1 },
+        "project": { "type": "string", "minLength": 1 },
+        "pageTitle": { "type": "string" }
+      }
+    },
+    "ui": {
+      "type": "object",
+      "description": "All visible interface strings rendered in the user's conversation language.",
+      "required": [
+        "btnDetail",
+        "btnSelectSingle",
+        "btnSelectedSingle",
+        "btnToggleOn",
+        "btnToggleOff",
+        "btnPrevStep",
+        "btnNextStep",
+        "btnCopy",
+        "btnCopied",
+        "recFlag",
+        "statusSelected",
+        "statusReady",
+        "summaryKicker",
+        "noneSelected",
+        "notePlaceholder",
+        "previewOpen",
+        "previewClose",
+        "toastCopied",
+        "heuristicButton",
+        "heuristicKicker",
+        "modalKicker",
+        "modalWhat",
+        "modalFit",
+        "modalBestPractices",
+        "modalDocs",
+        "modalClose",
+        "promptIntro",
+        "promptOutro"
+      ]
+    },
+    "output": {
+      "type": "object",
+      "required": ["nextStepInstruction"],
+      "properties": {
+        "nextStepInstruction": { "type": "string", "minLength": 1 }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 7,
+      "items": {
+        "type": "object",
+        "required": ["id", "tabLabel", "title", "subtitle", "selectionMode", "minSelect"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$" },
+          "tabLabel": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1 },
+          "subtitle": { "type": "string", "minLength": 1 },
+          "selectionMode": { "enum": ["single", "multiple"] },
+          "minSelect": { "type": "integer", "minimum": 0 },
+          "maxSelect": { "type": ["integer", "null"], "minimum": 1 },
+          "autoAdvanceOnSingleSelect": { "type": "boolean" },
+          "layoutCols": { "enum": ["auto", "2", "3", 2, 3] },
+          "dependsOn": { "type": ["string", "null"] },
+          "items": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/optionItem" } },
+          "itemGroups": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/optionItem" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "optionItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "index",
+        "title",
+        "subtitle",
+        "tags",
+        "meters",
+        "recommended",
+        "defaultSelected",
+        "tooltip",
+        "description",
+        "fitRationale",
+        "bestPractices",
+        "docs"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$" },
+        "index": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "subtitle": { "type": "string", "minLength": 1 },
+        "tags": { "type": "array", "maxItems": 5, "items": { "type": "string", "minLength": 1 } },
+        "meters": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["label", "value", "max"],
+            "properties": {
+              "label": { "type": "string", "minLength": 1 },
+              "value": { "type": "number", "minimum": 0 },
+              "max": { "type": "integer", "minimum": 1, "maximum": 5 }
+            }
+          }
+        },
+        "recommended": { "type": "boolean" },
+        "defaultSelected": { "type": "boolean" },
+        "tooltip": {
+          "type": "object",
+          "required": ["title", "sections"],
+          "properties": {
+            "title": { "type": "string", "minLength": 1 },
+            "sections": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 4,
+              "items": {
+                "type": "object",
+                "required": ["heading", "tone", "points"],
+                "properties": {
+                  "heading": { "type": "string", "minLength": 1 },
+                  "tone": { "enum": ["positive", "negative", "neutral"] },
+                  "points": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+                }
+              }
+            }
+          }
+        },
+        "description": { "type": "string", "minLength": 1 },
+        "fitRationale": { "type": "string", "minLength": 1 },
+        "bestPractices": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "docs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["label", "url"],
+            "properties": {
+              "label": { "type": "string", "minLength": 1 },
+              "url": { "type": "string", "format": "uri", "pattern": "^https?://" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
