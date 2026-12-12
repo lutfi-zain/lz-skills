@@ -24,6 +24,7 @@ Instantiate relevant sections into `./docs/` (and repo root `GLOSSARY.md`, `DESI
 - Canonical domain nouns, actor names, state names, and domain invariants (implementation-free)
 
 ## Pillar 02: Design System & UI Contracts (`DESIGN.md`)
+- `## Source Reference`: the verified UI reference `DESIGN.md` was derived from (existing file, prototype board, canvas, or production screens) with date and link
 - Brand/surface palette in OKLCH + computed WCAG AA contrast table (`>= 4.5:1` / `>= 3:1`) for Light & Dark themes
 - 5-step typographic scale, font families, tabular numeral rule, and line measure bounds
 - Elevation/surface tokens, concentric corner radii, `forced-colors` fallbacks, and fixed `z-index` scale
@@ -35,8 +36,19 @@ Instantiate relevant sections into `./docs/` (and repo root `GLOSSARY.md`, `DESI
 - Topology diagram (Mermaid `flowchart`) with exact transport and proxy boundaries
 - Physical SQL DDL (PK/FK/UK constraints, `bigint` minor units or fixed numeric money, `timestamptz`, explicit FK indexes, `lock_timeout`)
 - Behavioral UML models (`Use Case`, `Activity` swimlanes, `Sequence` critical paths, `State Machine`)
+- Tenant isolation section: PostgreSQL `FORCE RLS` path (runtime role, `SET LOCAL`, `NULLIF`) or the named D1/SQLite query-builder seam with `tenant_id NOT NULL` and cross-tenant negative tests
 - API / endpoint contracts (method, path, request/response DTO schemas, error codes)
 - Architecture Decision Records (`docs/adr/0001-*.md`) only when all 3 ADR triggers apply
+- `## Observability & Analytics Stack Decision` (skeleton below) whenever Pillar 07 is active
+
+### `docs/ARCHITECTURE.md` Skeleton: `## Observability & Analytics Stack Decision`
+- `### 1. Runtime Profile`: edge (Cloudflare Workers/Pages), VPS/Docker, managed PaaS, or hybrid; link to the Pillar 08 choice
+- `### 2. Stream A (Backend/API traces & logs)`: chosen backend and SDK, export protocol (OTLP HTTP/JSON endpoint, native platform tracing, or collector), environment variable names for the endpoint and headers, sampling rate with rationale, retention, and the first documented quota limit
+- `### 3. Stream B (Frontend errors & source maps)`: receiver (collector, Sentry, GlitchTip, lightweight endpoint), global handler strategy, how `trace_id` from stream A is attached, and where source maps are stored with proof they are not in public assets
+- `### 4. Stream C (Product analytics)`: chosen tool, dataset or project name, event naming convention (`objek-aksi`), the current event list, and the PII allowlist per event
+- `### 5. Stream D (AI/LLM spans, conditional)`: present only when the product calls an LLM/RAG/agent; Semantic Convention version, redaction rule, cost source
+- `### 6. Decision Rationale`: why these tools beat the alternatives for this product and team size, what would trigger a switch, and the Decision Board JSON path
+- `### 7. Verified Sources`: official documentation URLs for every tool listed, with the check date from `.factory/research/07.md`
 
 ## Pillar 04: Backend Resilience & Seams (`src/`)
 - Deep domain modules behind narrow public interfaces + boundary DTO mapping
@@ -46,20 +58,31 @@ Instantiate relevant sections into `./docs/` (and repo root `GLOSSARY.md`, `DESI
 ## Pillar 05: Frontend Craft & State Integrity (`src/`)
 - Concurrent route loaders, `AbortController` cleanup, render-time derived state
 - Double-submit guard with rollback, `401` draft retention, `> 400ms` matched-size skeletons
+- `data-track="<objek-aksi>"` attributes set at component creation, verified by the headless funnel check
 - Desktop (`1440x900`) and mobile (`390x844`, `scrollWidth <= innerWidth`) verified UI states
 
 ## Pillar 06: Security, Tenant Isolation & AppSec (`src/`, `supabase/` or migrations, `.env.example`)
 - `Argon2id` password hashing, `HttpOnly`/`SameSite` cookies + CSRF guard, CORS allowlist
 - Strict CSP (`script-src` nonce/hash, `frame-ancestors 'none'`) & browser security headers
-- IDOR prevention + PostgreSQL `FORCE ROW LEVEL SECURITY` (`BYPASSRLS`-free runtime role, `SET LOCAL`, `NULLIF`)
+- IDOR prevention + PostgreSQL `FORCE ROW LEVEL SECURITY` (`BYPASSRLS`-free runtime role, `SET LOCAL`, `NULLIF`), or D1/SQLite parity: one tenant-scoped query seam, `tenant_id NOT NULL`, no raw SQL in route handlers, cross-tenant negative tests
 - SSRF IPv4+IPv6 IP pinning + redirect disabled, upload magic-byte verification, webhook HMAC + replay window, masked logs, `.env.example`
 
 ## Pillar 07: Observability, Testing & CI/CD (`.github/workflows/`, `tests/`)
-- Single-line structured JSON logger with regex-sanitized `requestId`/`traceId` + `/health` & `/ready` checks
-- Separate domain funnel analytics stream
-- Independent-oracle red-green seam tests, tenant RLS integration tests, real browser E2E checks
-- CI checks: typecheck, lint, unit/RLS tests, production build, dependency & secret audit, Expand-Contract migration check
+- Stream A: OTel spans and logs with `service.name`, `http.request.method`, `url.path`, `http.response.status_code`, `error.type`, `exception.message`, `exception.stacktrace`, W3C `traceparent` continuation, OTLP export, explicit sampling
+- Stream B: global `window.onerror` + `unhandledrejection` + ErrorBoundary reports carrying `trace_id`, private source maps
+- Stream C: `data-track` funnel events with `objek-aksi` names, separate dataset, PII allowlist
+- Stream D (conditional): OTel GenAI spans when the product calls an LLM/RAG/agent
+- `/health` & `/ready` checks, independent-oracle red-green seam tests, tenant isolation tests on the deployed engine, real browser E2E checks including `traceparent` and `data-track` assertions
+- CI checks: typecheck, lint, unit and tenant-isolation tests, production build, source map privacy, dependency & secret audit, Expand-Contract migration check, controlled-error observability smoke test
 
 ## Pillar 08: Infrastructure, Deployment & Living Docs (`docs/DEPLOYMENT.md`, `AGENTS.md`)
-- `# Deployment & Operations Runbook: <Project Name>` (`docs/DEPLOYMENT.md`): topology, TLS termination, trusted proxy IP config, `SIGTERM` drain behavior, env var inventory (names only), daily backup + PITR restore drill procedure, step-by-step rollback commands
-- Compact project `AGENTS.md`: verified test/build commands, canonical entities, 2-3 canonical reference files, and non-negotiable security invariants
+- `# Deployment & Operations Runbook: <Project Name>` (`docs/DEPLOYMENT.md`) skeleton:
+  - `## 1. Topology & Runtime`: chosen path, pinned image digests (VPS) or `compatibility_date` and bindings (Workers/Pages), TLS termination, trusted proxy IP config
+  - `## 2. Lifecycle`: `SIGTERM` drain on VPS, per-request limits, Queue retries and dead-letter queue on Workers
+  - `## 3. Configuration`: env var and secret names only (pointing to `.env.example`), `wrangler secret put` list or platform secret sync
+  - `## 4. Environments & Previews`: staging, Cloudflare Preview block with isolated D1/R2/KV, access control on preview URLs
+  - `## 5. Observability`: destinations for streams A and B from `docs/ARCHITECTURE.md`, retention, sampling, alert or dashboard links
+  - `## 6. Backup & Restore Drill`: daily backup retention, `pg_dump` + WAL/PITR on VPS or D1 Time Travel + scheduled export on Workers, dated restore drill record
+  - `## 7. Rollback`: code rollback command per path (image digest/tag, `wrangler rollback <VERSION_ID>`, platform release) and database restore step, with the Expand-Contract ordering note
+  - `## 8. Post-Rollout Checks`: health checks plus error-rate watch on `service.name` and `http.response.status_code`
+- Compact project `AGENTS.md`: verified test/build/deploy commands, canonical entities, 2-3 canonical reference files, and non-negotiable security, data, and telemetry invariants
