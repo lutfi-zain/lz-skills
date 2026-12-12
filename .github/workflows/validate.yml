@@ -11,11 +11,15 @@ permissions:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.9", "3.11"]
+        include:
+          - os: ubuntu-24.04
+            python-version: "3.9"
+          - os: ubuntu-latest
+            python-version: "3.12"
 
     steps:
       - name: Checkout repository
@@ -46,7 +50,7 @@ jobs:
           python3 scripts/validate_repo.py --require-jsonschema
 
       - name: Run headless Chromium E2E test on assembled file:// board
-        if: matrix.python-version == '3.11'
+        if: matrix.python-version == '3.12'
         run: |
           python3 -m pip install --no-cache-dir playwright
           python3 -m playwright install chromium
@@ -88,15 +92,19 @@ jobs:
               # Switch to Step 2 and verify minSelect=1 -> 0 deselection disables Copy Prompt
               page.locator(".step-tab").nth(1).click()
               page.wait_for_timeout(340)
-              for idx in range(page.locator("article.option-card[data-selected='true']").count()):
+              for _ in range(page.locator("article.option-card[data-selected='true']").count()):
                   page.locator("article.option-card[data-selected='true'] button[data-action='select']").first.click()
               assert page.locator("#btn-copy").is_disabled()
 
-              # Mobile 390x844 overflow check
+              # Mobile 390x844 bounding-box & overflow check
               page.set_viewport_size({"width": 390, "height": 844})
               page.wait_for_timeout(150)
-              overflow = page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-              assert overflow, "Horizontal overflow detected at 390x844"
+              overflow = page.evaluate("""(() => {
+                  const vw = window.innerWidth;
+                  const maxRight = Math.max(...Array.from(document.querySelectorAll('.option-card, .decision-header, .action-dock, .stage')).map(el => el.getBoundingClientRect().right));
+                  return document.documentElement.scrollWidth <= vw && maxRight <= vw + 1;
+              })()""")
+              assert overflow, "Horizontal overflow or element clipping detected at 390x844"
 
               assert not errors, f"Runtime console/page errors: {errors}"
               browser.close()
