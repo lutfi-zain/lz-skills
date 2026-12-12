@@ -20,7 +20,7 @@
 [![Pi](https://img.shields.io/badge/Agent-Pi-EB5A36?style=flat-square)](https://github.com/earendil-works/pi)
 [![OpenCode](https://img.shields.io/badge/Agent-OpenCode-1C1D21?style=flat-square)](#installation)
 
-[Installation](#installation) | [Available Skills](#available-skills) | [How lz-software-factory-lite Works](#how-lz-software-factory-lite-works) | [How lz-prototype-canvas Works](#how-lz-prototype-canvas-works) | [Verification](#verification) | [Contributing](#contributing)
+[Installation](#installation) | [Available Skills](#available-skills) | [How lz-software-factory-lite Works](#how-lz-software-factory-lite-works) | [How lz-factory-prototype Works](#how-lz-factory-prototype-works) | [Verification](#verification) | [Contributing](#contributing)
 
 </div>
 
@@ -46,7 +46,7 @@ Install an individual skill:
 
 ```bash
 npx skills add lutfi-zain/lz-skills --skill lz-software-factory-lite
-npx skills add lutfi-zain/lz-skills --skill lz-prototype-canvas
+npx skills add lutfi-zain/lz-skills --skill lz-factory-prototype
 ```
 
 ## Available Skills
@@ -54,7 +54,7 @@ npx skills add lutfi-zain/lz-skills --skill lz-prototype-canvas
 | Skill | Purpose | Entry | Reference Docs |
 |---|---|---|---|
 | [**lz-software-factory-lite**](./skills/lz-software-factory-lite/README.md) | 8-pillar greenfield planner and build guide with non-linear entry, live docs lookup, standalone `file://` Decision Boards, schema validator, and ADRs | `/lz-software-factory-lite` | [SKILL.md](./skills/lz-software-factory-lite/SKILL.md) |
-| [**lz-prototype-canvas**](./skills/lz-prototype-canvas/README.md) | Socratic user prototype interview, exploratory direction harnesses, OKLCH craft physics, Zero-CLS stress testing, and full-app infinite canvas assembly paired with FigCraft, Figma MCP, and Doop MCP | `/lz-prototype-canvas` | [SKILL.md](./skills/lz-prototype-canvas/SKILL.md) |
+| [**lz-factory-prototype**](./skills/lz-factory-prototype/README.md) | Greenfield product discovery and brownfield workflow redesign, user interviews, route reconciliation and a playable offline board or connected design canvas | `/lz-factory-prototype` | [SKILL.md](./skills/lz-factory-prototype/SKILL.md) |
 
 ## How lz-software-factory-lite Works
 
@@ -87,26 +87,26 @@ Each pillar tracks a dedicated contract artifact and engineering standard:
 | `07` Observability, Testing & CI/CD | Regex-sanitized `traceId` logs, funnel telemetry, seam TDD, Playwright + CI checks | Logger, test suite, `.github/workflows/` |
 | `08` Infrastructure, Deployment & Living Docs | HTTPS reverse proxy, `SIGTERM` drain, expand-contract rollouts, `AGENTS.md` | `docs/DEPLOYMENT.md`, `AGENTS.md` |
 
-## How lz-prototype-canvas Works
+## How lz-factory-prototype Works
 
-When building a user-facing product or redesigning every view before coding, `lz-prototype-canvas` drives a structured `1`-question-per-turn discovery interview, establishes calibrated OKLCH tokens and reusable primitives before drawing screens, checks spatial layout and accessibility floors via `validate_canvas_manifest.py`, and renders every desktop, mobile (`390x844`), loading, empty, and error route onto an infinite canvas using your active MCP adapter (`FigCraft`, `Figma MCP`, `Doop MCP`, or standalone `file://` preview).
+Whether shaping a new product or untangling an existing app, `lz-factory-prototype` walks through structured product discovery, compares competing layout and flow directions side by side, validates `scope.json` and `board.json` against required recovery states (`ready`, `empty`, `loading`, `error`), renders every desktop and mobile screen onto an offline playable canvas (or connected FigCraft, Figma, or Doop canvas), runs rendered accessibility audits (`Audit DOM`), and packages a verified developer handoff.
 
 ```mermaid
 flowchart LR
-    DETECT["0. Detect Stack & MCP"] --> ASK["1. Prototype Interview"]
-    ASK --> EXPLORE["2. Variant Harness"]
-    EXPLORE --> TOKENS["3. OKLCH Design System"]
-    TOKENS --> MAP["4. Spatial Canvas + MCP Sync"]
-    MAP --> STRESS["5. Break-UI & Zero-CLS Audit"]
+    BRIEF["Brief or Existing Routes"] --> INTERVIEW["Discovery Interview"]
+    INTERVIEW --> COMPARE["Compare Directions & Mix"]
+    COMPARE --> BOARD["scope.json & board.json"]
+    BOARD --> CANVAS["Playable Board / Design Canvas"]
+    CANVAS --> VERIFY["Audit DOM & Task Handoff"]
 
-    style DETECT fill:#09090B,stroke:#F2F4F6,color:#F2F4F6
-    style MAP fill:#141517,stroke:#EB5A36,color:#F2F4F6
-    style STRESS fill:#1C1D21,stroke:#F2F4F6,color:#F2F4F6
+    style BRIEF fill:#09090B,stroke:#F2F4F6,color:#F2F4F6
+    style BOARD fill:#141517,stroke:#EB5A36,color:#F2F4F6
+    style VERIFY fill:#1C1D21,stroke:#F2F4F6,color:#F2F4F6
 ```
 
 ## Decision Board and Zero-Server CLI
 
-Opening HTML pages that call `fetch()` over `file://` triggers browser CORS failures. Instead of launching a local HTTP server, both skills run zero-dependency Python 3 validators that validate JSON payloads against their schemas and emit standalone `file://` HTML bundles:
+The Python 3 tools embed their data directly in standalone HTML so the previews work over `file://` without a local server.
 
 ```bash
 # Decision Selector HTML bundle
@@ -114,10 +114,11 @@ python3 skills/lz-software-factory-lite/scripts/validate_decision_json.py \
   skills/lz-software-factory-lite/assets/decision-data.example.json \
   --out /tmp/decision-index.html
 
-# Infinite Canvas Spatial Map HTML bundle
-python3 skills/lz-prototype-canvas/scripts/validate_canvas_manifest.py \
-  skills/lz-prototype-canvas/assets/canvas-manifest.example.json \
-  --out /tmp/canvas-preview.html
+# Playable prototype with responsive screens
+python3 skills/lz-factory-prototype/scripts/board.py \
+  skills/lz-factory-prototype/assets/board.json \
+  --out /tmp/shift-review.html \
+  --handoff /tmp/shift-handoff.json
 ```
 
 ## Verification
@@ -126,7 +127,7 @@ Every commit runs CI checks in [validate.yml](./.github/workflows/validate.yml) 
 
 ```bash
 python3 -m unittest discover -s skills/lz-software-factory-lite/scripts -p "test_*.py" -v
-python3 -m unittest discover -s skills/lz-prototype-canvas/scripts -p "test_*.py" -v
+python3 -m unittest discover -s skills/lz-factory-prototype/scripts -p "test_*.py" -v
 python3 scripts/validate_repo.py
 ```
 
@@ -134,7 +135,7 @@ python3 scripts/validate_repo.py
 
 1. Fork this repository and create your folder under `skills/<kebab-case-name>/`.
 2. Follow the frontmatter and standalone link rules in [AGENTS.md](./AGENTS.md).
-3. Run both `unittest` discovery suites and `python3 scripts/validate_repo.py` before opening a pull request.
+3. Run the relevant `unittest` discovery suites and `python3 scripts/validate_repo.py` before opening a pull request.
 
 ## License
 

@@ -34,15 +34,17 @@ scripts/
 ```bash
 # Run Python unit test suites for all skills
 python3 -m unittest discover -s skills/lz-software-factory-lite/scripts -p "test_*.py" -v
-python3 -m unittest discover -s skills/lz-prototype-canvas/scripts -p "test_*.py" -v
+python3 -m unittest discover -s skills/lz-factory-prototype/scripts -p "test_*.py" -v
 
 # Cold-start test from outside the repository
-(cd /tmp && python3 "$PWD_REPO/skills/lz-software-factory-lite/scripts/validate_decision_json.py" \
-  "$PWD_REPO/skills/lz-software-factory-lite/assets/decision-data.example.json" \
+REPO_ROOT="$PWD"
+(cd /tmp && python3 "$REPO_ROOT/skills/lz-software-factory-lite/scripts/validate_decision_json.py" \
+  "$REPO_ROOT/skills/lz-software-factory-lite/assets/decision-data.example.json" \
   --out /tmp/lz-decision-check.html)
-(cd /tmp && python3 "$PWD_REPO/skills/lz-prototype-canvas/scripts/validate_canvas_manifest.py" \
-  "$PWD_REPO/skills/lz-prototype-canvas/assets/canvas-manifest.example.json" \
-  --out /tmp/lz-canvas-check.html)
+(cd /tmp && python3 "$REPO_ROOT/skills/lz-factory-prototype/scripts/board.py" \
+  "$REPO_ROOT/skills/lz-factory-prototype/assets/board.json" \
+  --out /tmp/lz-factory-check.html \
+  --handoff /tmp/lz-factory-handoff.json)
 
 # Run repository-wide frontmatter, link, JSON Schema, and hygiene gate
 python3 scripts/validate_repo.py

@@ -36,7 +36,7 @@ jobs:
       - name: Run Python validator unit tests
         run: |
           python3 -m unittest discover -s skills/lz-software-factory-lite/scripts -p "test_*.py" -v
-          python3 -m unittest discover -s skills/lz-prototype-canvas/scripts -p "test_*.py" -v
+          python3 -m unittest discover -s skills/lz-factory-prototype/scripts -p "test_*.py" -v
 
       - name: Run cold-start CLI tests from /tmp
         run: |
@@ -44,11 +44,13 @@ jobs:
           (cd /tmp && python3 "$REPO_ROOT/skills/lz-software-factory-lite/scripts/validate_decision_json.py" \
             "$REPO_ROOT/skills/lz-software-factory-lite/assets/decision-data.example.json" \
             --out /tmp/lz-decision-preview.html)
-          (cd /tmp && python3 "$REPO_ROOT/skills/lz-prototype-canvas/scripts/validate_canvas_manifest.py" \
-            "$REPO_ROOT/skills/lz-prototype-canvas/assets/canvas-manifest.example.json" \
-            --out /tmp/lz-canvas-preview.html)
+          (cd /tmp && python3 "$REPO_ROOT/skills/lz-factory-prototype/scripts/board.py" \
+            "$REPO_ROOT/skills/lz-factory-prototype/assets/board.json" \
+            --out /tmp/lz-factory-preview.html \
+            --handoff /tmp/lz-factory-handoff.json)
           test -s /tmp/lz-decision-preview.html
-          test -s /tmp/lz-canvas-preview.html
+          test -s /tmp/lz-factory-preview.html
+          test -s /tmp/lz-factory-handoff.json
 
       - name: Validate frontmatter, relative links, JSON Schema, and hygiene
         run: |
@@ -106,16 +108,36 @@ jobs:
               })()""")
               assert overflow, "Horizontal overflow or element clipping detected at 390x844 on decision board"
 
-              # 2. Verify Infinite Canvas Overview HTML
+              # 2. Verify Playable Prototype Board HTML
               page.set_viewport_size({"width": 1440, "height": 900})
-              page.goto("file:///tmp/lz-canvas-preview.html", wait_until="networkidle")
-              assert page.locator(".tab-btn").count() == 3
-              page.locator(".tab-btn").nth(1).click()
-              assert page.locator(".screen-node").count() == 2
-              page.locator(".screen-node").nth(1).click()
-              assert "D2 -" in (page.locator("#ins-title").text_content() or "")
+              page.goto("file:///tmp/lz-factory-preview.html", wait_until="networkidle")
+              assert page.locator("#plane > *").count() == 16
+              assert page.locator("#index option").count() == 16
+              assert "Shift exchange" in (page.locator("#title").text_content() or "")
+
+              page.locator("#play").click()
+              page.wait_for_timeout(300)
+              assert page.eval_on_selector("#playback", "el => el.open") is True
+              assert "roster.ready" in (page.locator("#current").text_content() or "")
+              page.locator("#close").click()
+
+              page.locator("#map").click()
+              assert page.eval_on_selector("#flow", "el => el.open") is True
+              assert page.locator("#links a, #links button").count() == 18
+              page.locator("#flow form button").click()
+
+              page.locator("#audit").click()
+              page.wait_for_timeout(800)
+              assert page.eval_on_selector("#report", "el => el.open") is True
+              assert "16 frames checked" in (page.locator("#progress").text_content() or "")
+              page.locator("#report form button").click()
+
+              if page.locator("#tune").is_visible():
+                  page.locator("#tune").click()
+                  assert page.locator("#mix").is_visible()
+
               page.set_viewport_size({"width": 390, "height": 844})
-              page.wait_for_timeout(100)
+              page.wait_for_timeout(150)
               assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
               assert not errors, f"Runtime console/page errors: {errors}"

@@ -144,13 +144,6 @@ def check_json_contracts(root: Path, require_jsonschema: bool, errors: List[str]
             "validate_decision_json",
             "validate_document",
         ),
-        (
-            "lz-prototype-canvas",
-            "canvas-manifest.schema.json",
-            "canvas-manifest.example.json",
-            "validate_canvas_manifest",
-            "validate_manifest",
-        ),
     ]
 
     try:
@@ -182,6 +175,68 @@ def check_json_contracts(root: Path, require_jsonschema: bool, errors: List[str]
                 jsonschema.validate(instance=example_obj, schema=schema_obj)
             except Exception as exc:
                 errors.append(f"{skill_name} JSON Schema validation failed: {exc}")
+
+
+def check_prototype_contracts(root: Path, require_jsonschema: bool, errors: List[str]) -> None:
+    skill_dir = root / "skills" / "lz-factory-prototype"
+    assets_dir = skill_dir / "assets"
+    scripts_dir = skill_dir / "scripts"
+    schema_path = assets_dir / "board.schema.json"
+    board_path = assets_dir / "board.json"
+    scope_path = assets_dir / "scope.json"
+    board_script = scripts_dir / "board.py"
+
+    for path in (schema_path, board_path, scope_path, board_script):
+        if not path.is_file():
+            errors.append(f"lz-factory-prototype: missing required file {path.relative_to(root)}")
+            return
+
+    try:
+        import json
+        import importlib.util
+    except ImportError as exc:
+        errors.append(f"lz-factory-prototype: standard library import failed: {exc}")
+        return
+
+    try:
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        board_data = json.loads(board_path.read_text(encoding="utf-8"))
+        scope_data = json.loads(scope_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        errors.append(f"lz-factory-prototype: invalid JSON asset: {exc}")
+        return
+
+    try:
+        import jsonschema  # type: ignore
+    except ImportError:
+        if require_jsonschema:
+            errors.append("jsonschema is required (--require-jsonschema) but not installed")
+    else:
+        try:
+            jsonschema.validate(instance=board_data, schema=schema)
+            scope_schema = {
+                "$schema": schema.get("$schema"),
+                "$defs": schema.get("$defs", {}),
+                "$ref": "#/$defs/scope",
+            }
+            jsonschema.validate(instance=scope_data, schema=scope_schema)
+        except Exception as exc:
+            errors.append(f"lz-factory-prototype: schema validation failed: {exc}")
+
+    prev_bytecode = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec = importlib.util.spec_from_file_location("lz_factory_prototype_board", board_script)
+        if spec is None or spec.loader is None:
+            errors.append(f"lz-factory-prototype: unable to load {board_script.relative_to(root)}")
+            return
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        mod.load(board_path)
+    except Exception as exc:
+        errors.append(f"lz-factory-prototype: board.load failed: {exc}")
+    finally:
+        sys.dont_write_bytecode = prev_bytecode
 
 
 def check_hygiene(root: Path, errors: List[str]) -> None:
@@ -227,6 +282,7 @@ def main(argv: List[str] | None = None) -> int:
             check_markdown_links(root, md_file, errors)
 
     check_json_contracts(root, args.require_jsonschema, errors)
+    check_prototype_contracts(root, args.require_jsonschema, errors)
     check_hygiene(root, errors)
 
     if errors:
