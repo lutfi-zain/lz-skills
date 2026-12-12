@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/lutfi-zain/lz-skills/skills/lz-prototype-canvas/assets/canvas-manifest.schema.json",
+  "title": "LZ Prototype & Infinite Canvas Manifest v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "lang", "project", "targetAdapter", "pages", "screens", "flows"],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "lang": { "type": "string", "minLength": 2, "maxLength": 16, "pattern": "^[A-Za-z0-9-]+$" },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "surfaceMode", "aestheticDirection", "primaryGoal"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "surfaceMode": { "enum": ["operate", "read", "persuade", "experience"] },
+        "aestheticDirection": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "primaryGoal": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "lightDarkRationale": { "type": "string", "minLength": 1, "pattern": "\\S" }
+      }
+    },
+    "targetAdapter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "canvasRef"],
+      "properties": {
+        "provider": { "enum": ["figcraft", "figma", "doop", "standalone-html"] },
+        "canvasRef": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "notes": { "type": "string" }
+      }
+    },
+    "pages": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "purpose"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$" },
+          "title": { "type": "string", "minLength": 1, "pattern": "\\S" },
+          "purpose": {
+            "enum": [
+              "design-system",
+              "application-flows",
+              "mobile-views",
+              "states-and-overlays",
+              "handoff-map",
+              "explorations"
+            ]
+          },
+          "gapPx": { "type": "integer", "minimum": 24, "maximum": 400 }
+        }
+      }
+    },
+    "screens": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 80,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "pageId", "title", "route", "kind", "surfaceMode", "viewport", "bounds", "states", "components", "a11y", "readyForDev"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$" },
+          "pageId": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$" },
+          "title": { "type": "string", "minLength": 1, "pattern": "\\S" },
+          "route": { "type": "string", "minLength": 1, "pattern": "\\S" },
+          "kind": {
+            "enum": [
+              "design-system",
+              "desktop-screen",
+              "mobile-screen",
+              "state-sheet",
+              "overlay",
+              "printable",
+              "handoff-map"
+            ]
+          },
+          "surfaceMode": { "enum": ["operate", "read", "persuade", "experience"] },
+          "summary": { "type": "string" },
+          "viewport": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["width", "height"],
+            "properties": {
+              "width": { "type": "integer", "minimum": 280, "maximum": 3840 },
+              "height": { "type": "integer", "minimum": 240, "maximum": 12000 }
+            }
+          },
+          "bounds": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["x", "y", "width", "height"],
+            "properties": {
+              "x": { "type": "number" },
+              "y": { "type": "number" },
+              "width": { "type": "number", "minimum": 100 },
+              "height": { "type": "number", "minimum": 100 }
+            }
+          },
+          "states": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "default",
+                "first-run",
+                "empty",
+                "loading",
+                "error",
+                "success",
+                "hover-focus",
+                "disabled",
+                "overflow-100plus"
+              ]
+            }
+          },
+          "components": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1, "pattern": "\\S" }
+          },
+          "designTokens": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "pattern": "\\S" }
+          },
+          "a11y": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["minContrastRatio", "keyboardNavigable", "reducedMotion"],
+            "properties": {
+              "minContrastRatio": { "type": "number", "minimum": 4.5, "maximum": 21.0 },
+              "minTouchTargetPx": { "type": "integer", "minimum": 24, "maximum": 200 },
+              "mobileInputFontPx": { "type": "integer", "minimum": 12, "maximum": 48 },
+              "keyboardNavigable": { "type": "boolean" },
+              "reducedMotion": { "type": "boolean" }
+            }
+          },
+          "readyForDev": { "type": "boolean" }
+        }
+      }
+    },
+    "flows": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "entryScreenId", "steps"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$" },
+          "name": { "type": "string", "minLength": 1, "pattern": "\\S" },
+          "entryScreenId": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$" },
+          "steps": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["fromScreenId", "trigger", "toScreenId", "transition"],
+              "properties": {
+                "fromScreenId": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$" },
+                "trigger": { "type": "string", "minLength": 1, "pattern": "\\S" },
+                "toScreenId": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$" },
+                "transition": { "enum": ["instant", "dissolve", "slide-in", "modal-overlay", "drawer"] },
+                "outcome": { "enum": ["navigation", "success", "error-recovery", "empty-to-first-item"] }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

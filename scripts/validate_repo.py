@@ -17,6 +17,7 @@ FORBIDDEN_PATTERNS = [
     ("restricted course reference (emil)", re.compile(r"\bemil\b", re.IGNORECASE)),
     ("restricted author reference (kowalski)", re.compile(r"kowalski", re.IGNORECASE)),
     ("restricted domain reference (aiforui)", re.compile(r"aiforui", re.IGNORECASE)),
+    ("restricted tool reference (lapse)", re.compile(r"\blapse\b", re.IGNORECASE)),
     ("internal lint rule ID", re.compile(r"be-memory-oom-buffer", re.IGNORECASE)),
     ("local workstation home path", re.compile(r"/home/lutfi")),
     ("local mount path", re.compile(r"/run/media")),
@@ -135,33 +136,52 @@ def check_markdown_links(root: Path, md_file: Path, errors: List[str]) -> None:
 
 
 def check_json_contracts(root: Path, require_jsonschema: bool, errors: List[str]) -> None:
-    schema_path = root / "skills" / "lz-software-factory-lite" / "assets" / "decision-contract.schema.json"
-    example_path = root / "skills" / "lz-software-factory-lite" / "assets" / "decision-data.example.json"
-    if not schema_path.is_file() or not example_path.is_file():
-        errors.append("Missing schema or example JSON in skills/lz-software-factory-lite/assets/")
-        return
-
-    schema_obj = json.loads(schema_path.read_text(encoding="utf-8"))
-    example_obj = json.loads(example_path.read_text(encoding="utf-8"))
-
-    # Also invoke internal Python validator
-    scripts_dir = root / "skills" / "lz-software-factory-lite" / "scripts"
-    sys.path.insert(0, str(scripts_dir))
-    import validate_decision_json  # type: ignore
-
-    report = validate_decision_json.validate_document(example_path)
-    for err in report.get("errors", []):
-        errors.append(f"Example JSON validator error: {err}")
+    contracts = [
+        (
+            "lz-software-factory-lite",
+            "decision-contract.schema.json",
+            "decision-data.example.json",
+            "validate_decision_json",
+            "validate_document",
+        ),
+        (
+            "lz-prototype-canvas",
+            "canvas-manifest.schema.json",
+            "canvas-manifest.example.json",
+            "validate_canvas_manifest",
+            "validate_manifest",
+        ),
+    ]
 
     try:
         import jsonschema  # type: ignore
-
-        jsonschema.validate(instance=example_obj, schema=schema_obj)
     except ImportError:
+        jsonschema = None  # type: ignore
         if require_jsonschema:
             errors.append("--require-jsonschema set, but 'jsonschema' Python package is not installed")
-    except Exception as exc:
-        errors.append(f"JSON Schema validation failed on example payload: {exc}")
+
+    for skill_name, schema_file, example_file, mod_name, fn_name in contracts:
+        schema_path = root / "skills" / skill_name / "assets" / schema_file
+        example_path = root / "skills" / skill_name / "assets" / example_file
+        if not schema_path.is_file() or not example_path.is_file():
+            errors.append(f"Missing {schema_file} or {example_file} in skills/{skill_name}/assets/")
+            continue
+
+        schema_obj = json.loads(schema_path.read_text(encoding="utf-8"))
+        example_obj = json.loads(example_path.read_text(encoding="utf-8"))
+
+        scripts_dir = root / "skills" / skill_name / "scripts"
+        sys.path.insert(0, str(scripts_dir))
+        mod = __import__(mod_name)
+        report = getattr(mod, fn_name)(example_path)
+        for err in report.get("errors", []):
+            errors.append(f"{skill_name} example validator error: {err}")
+
+        if jsonschema is not None:
+            try:
+                jsonschema.validate(instance=example_obj, schema=schema_obj)
+            except Exception as exc:
+                errors.append(f"{skill_name} JSON Schema validation failed: {exc}")
 
 
 def check_hygiene(root: Path, errors: List[str]) -> None:

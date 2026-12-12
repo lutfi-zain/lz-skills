@@ -9,7 +9,7 @@
 skills/
 └── <skill-name>/
     ├── SKILL.md       # YAML frontmatter + concise router/workflow (<500 lines)
-    ├── README.md      # Human-facing overview, badges, diagram, and research links
+    ├── README.md      # Human-facing overview, badges, diagram, and verification CLI
     ├── references/    # On-demand progressive-disclosure specs (1 directory deep)
     ├── assets/        # Reusable templates, JSON schemas, example configs
     └── scripts/       # Zero-dependency CLI helpers and unit tests
@@ -32,13 +32,17 @@ scripts/
 ## Verification Commands
 
 ```bash
-# Run Python validator unit tests (11 unittest cases)
+# Run Python unit test suites for all skills
 python3 -m unittest discover -s skills/lz-software-factory-lite/scripts -p "test_*.py" -v
+python3 -m unittest discover -s skills/lz-prototype-canvas/scripts -p "test_*.py" -v
 
-# Cold-start test from outside the repository (auto-detects <SKILL_DIR>/assets/decision-board-fui.html)
+# Cold-start test from outside the repository
 (cd /tmp && python3 "$PWD_REPO/skills/lz-software-factory-lite/scripts/validate_decision_json.py" \
   "$PWD_REPO/skills/lz-software-factory-lite/assets/decision-data.example.json" \
   --out /tmp/lz-decision-check.html)
+(cd /tmp && python3 "$PWD_REPO/skills/lz-prototype-canvas/scripts/validate_canvas_manifest.py" \
+  "$PWD_REPO/skills/lz-prototype-canvas/assets/canvas-manifest.example.json" \
+  --out /tmp/lz-canvas-check.html)
 
 # Run repository-wide frontmatter, link, JSON Schema, and hygiene gate
 python3 scripts/validate_repo.py
