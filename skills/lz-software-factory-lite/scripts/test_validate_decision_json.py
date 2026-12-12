@@ -14,7 +14,6 @@ from pathlib import Path
 SCRIPTS_DIR = Path(__file__).resolve().parent
 SKILL_ROOT = SCRIPTS_DIR.parent
 EXAMPLE_JSON = SKILL_ROOT / "assets" / "decision-data.example.json"
-TEMPLATE_HTML = SKILL_ROOT / "assets" / "decision-board-fui.html"
 VALIDATOR_CLI = SCRIPTS_DIR / "validate_decision_json.py"
 
 sys.path.insert(0, str(SCRIPTS_DIR))
@@ -36,14 +35,36 @@ class TestValidateDecisionJson(unittest.TestCase):
         self.assertGreaterEqual(res["stats"]["steps"], 2)
         self.assertGreaterEqual(res["stats"]["items"], 2)
 
-    def test_rejects_em_and_en_dash(self) -> None:
+    def test_rejects_raw_em_and_en_dashes(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
-            bad = copy.deepcopy(self.base_payload)
-            bad["steps"][0]["subtitle"] = "Bad dash \u2014 should fail"
-            p = self._write_json(tmpdir, "bad-dash.json", bad)
+            for dash in ("\u2014", "\u2013"):
+                bad = copy.deepcopy(self.base_payload)
+                bad["steps"][0]["subtitle"] = f"Bad dash {dash} fail"
+                p = self._write_json(tmpdir, f"bad-{ord(dash)}.json", bad)
+                res = vdj.validate_document(p)
+                self.assertFalse(res["ok"])
+                self.assertTrue(any("typography rule failed" in e for e in res["errors"]))
+
+    def test_rejects_escaped_unicode_em_and_en_dashes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            escaped = EXAMPLE_JSON.read_text(encoding="utf-8").replace(
+                "Client Billing Portal MVP",
+                "Client \\u2014 Portal \\u2013 MVP",
+            )
+            p = Path(tmpdir) / "escaped-dash.json"
+            p.write_text(escaped, encoding="utf-8")
             res = vdj.validate_document(p)
             self.assertFalse(res["ok"])
-            self.assertTrue(any("typography rule failed" in e for e in res["errors"]))
+            self.assertTrue(any("contains forbidden em_dash=" in e for e in res["errors"]))
+
+    def test_rejects_missing_required_ui_key(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            bad = copy.deepcopy(self.base_payload)
+            del bad["ui"]["selectionSingleBadge"]
+            p = self._write_json(tmpdir, "missing-ui.json", bad)
+            res = vdj.validate_document(p)
+            self.assertFalse(res["ok"])
+            self.assertTrue(any("ui.selectionSingleBadge" in e for e in res["errors"]))
 
     def test_rejects_duplicate_item_ids(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -54,15 +75,54 @@ class TestValidateDecisionJson(unittest.TestCase):
             self.assertFalse(res["ok"])
             self.assertTrue(any("duplicate item id" in e for e in res["errors"]))
 
-    def test_rejects_missing_conditional_group_parent(self) -> None:
+    def test_rejects_single_mode_cardinality_violations(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            bad_max = copy.deepcopy(self.base_payload)
+            bad_max["steps"][0]["maxSelect"] = None
+            res = vdj.validate_document(self._write_json(tmpdir, "single-null-max.json", bad_max))
+            self.assertFalse(res["ok"])
+            self.assertTrue(any("maxSelect: must be 1" in e for e in res["errors"]))
+
+            bad_min = copy.deepcopy(self.base_payload)
+            bad_min["steps"][0]["minSelect"] = 2
+            res_min = vdj.validate_document(self._write_json(tmpdir, "single-min2.json", bad_min))
+            self.assertFalse(res_min["ok"])
+            self.assertTrue(any("minSelect: cannot exceed 1" in e for e in res_min["errors"]))
+
+    def test_rejects_impossible_min_select_and_excess_defaults(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            bad = copy.deepcopy(self.base_payload)
+            bad["steps"][1]["minSelect"] = 99
+            res = vdj.validate_document(self._write_json(tmpdir, "min99.json", bad))
+            self.assertFalse(res["ok"])
+            self.assertTrue(any("exceeds available items count" in e for e in res["errors"]))
+
+            bad_def = copy.deepcopy(self.base_payload)
+            bad_def["steps"][1]["maxSelect"] = 1
+            res_def = vdj.validate_document(self._write_json(tmpdir, "def-exceeds-max.json", bad_def))
+            self.assertFalse(res_def["ok"])
+            self.assertTrue(any("exceeds maxSelect" in e for e in res_def["errors"]))
+
+    def test_rejects_missing_or_extra_conditional_group_keys_and_multi_parent(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             bad = copy.deepcopy(self.base_payload)
             first_parent_id = bad["steps"][0]["items"][0]["id"]
             del bad["steps"][1]["itemGroups"][first_parent_id]
-            p = self._write_json(tmpdir, "missing-group.json", bad)
-            res = vdj.validate_document(p)
+            res = vdj.validate_document(self._write_json(tmpdir, "missing-group.json", bad))
             self.assertFalse(res["ok"])
             self.assertTrue(any("missing groups for parent items" in e for e in res["errors"]))
+
+            bad_extra = copy.deepcopy(self.base_payload)
+            bad_extra["steps"][1]["itemGroups"]["unknown-stack"] = bad_extra["steps"][1]["itemGroups"][first_parent_id]
+            res_extra = vdj.validate_document(self._write_json(tmpdir, "extra-group.json", bad_extra))
+            self.assertFalse(res_extra["ok"])
+            self.assertTrue(any("unexpected unknown parent keys" in e for e in res_extra["errors"]))
+
+            bad_parent = copy.deepcopy(self.base_payload)
+            bad_parent["steps"][0]["selectionMode"] = "multiple"
+            res_parent = vdj.validate_document(self._write_json(tmpdir, "multi-parent.json", bad_parent))
+            self.assertFalse(res_parent["ok"])
+            self.assertTrue(any("must use selectionMode='single'" in e for e in res_parent["errors"]))
 
     def test_rejects_multiple_defaults_in_single_mode(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -74,41 +134,56 @@ class TestValidateDecisionJson(unittest.TestCase):
             self.assertFalse(res["ok"])
             self.assertTrue(any("selectionMode='single'" in e for e in res["errors"]))
 
-    def test_rejects_invalid_doc_url(self) -> None:
+    def test_rejects_invalid_doc_urls_and_bad_layout_cols(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
-            bad = copy.deepcopy(self.base_payload)
-            bad["steps"][0]["items"][0]["docs"][0]["url"] = "javascript:alert(1)"
-            p = self._write_json(tmpdir, "bad-url.json", bad)
-            res = vdj.validate_document(p)
-            self.assertFalse(res["ok"])
-            self.assertTrue(any("http/https URL" in e for e in res["errors"]))
+            for bad_url in ("javascript:alert(1)", "https://user:pass@example.com/docs", "https://example.com/bad url"):
+                bad = copy.deepcopy(self.base_payload)
+                bad["steps"][0]["items"][0]["docs"][0]["url"] = bad_url
+                res = vdj.validate_document(self._write_json(tmpdir, "bad-url.json", bad))
+                self.assertFalse(res["ok"])
+                self.assertTrue(any("http/https URL" in e for e in res["errors"]))
 
-    def test_cli_out_escapes_script_tags_and_skips_write_on_error(self) -> None:
+            bad_lc = copy.deepcopy(self.base_payload)
+            bad_lc["steps"][0]["layoutCols"] = 4
+            res_lc = vdj.validate_document(self._write_json(tmpdir, "bad-lc.json", bad_lc))
+            self.assertFalse(res_lc["ok"])
+            self.assertTrue(any("layoutCols" in e for e in res_lc["errors"]))
+
+    def test_cold_start_cwd_autodetect_escaping_and_json_flag(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
-            # 1. Valid payload containing </script> in copy should escape cleanly
+            # Copy JSON into an external temp folder simulating a user project directory
+            proj_dir = Path(tmpdir)
             ok_payload = copy.deepcopy(self.base_payload)
-            ok_payload["steps"][0]["items"][0]["subtitle"] = "Safe handling for </script> tags."
-            ok_json = self._write_json(tmpdir, "ok.json", ok_payload)
-            ok_html = Path(tmpdir) / "index.html"
+            ok_payload["steps"][0]["items"][0]["subtitle"] = "Safe handling for </script> & > tags."
+            ok_json = self._write_json(tmpdir, "decision-data.json", ok_payload)
+            ok_html = proj_dir / ".factory" / "decisions" / "index.html"
 
+            # Run WITHOUT --template from external cwd to prove resolve_template_path works cold-start
             proc = subprocess.run(
-                [sys.executable, str(VALIDATOR_CLI), str(ok_json), "--template", str(TEMPLATE_HTML), "--out", str(ok_html)],
+                [sys.executable, str(VALIDATOR_CLI), str(ok_json), "--out", str(ok_html), "--json"],
+                cwd=str(proj_dir),
                 capture_output=True,
                 text=True,
                 check=False,
             )
             self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            cli_out = json.loads(proc.stdout)
+            self.assertTrue(cli_out["ok"])
+            self.assertEqual(cli_out["out"], str(ok_html))
             self.assertTrue(ok_html.is_file())
+
             rendered = ok_html.read_text(encoding="utf-8")
             self.assertNotIn("Safe handling for </script>", rendered)
             self.assertIn(r"\u003c/script\u003e", rendered)
+            self.assertIn(r"\u003e", rendered)
 
-            # 2. Invalid payload with --out must NOT write HTML file
-            bad_json = Path(tmpdir) / "bad.json"
+            # Invalid payload with --out must NOT create HTML output
+            bad_json = proj_dir / "bad.json"
             bad_json.write_text('{"schemaVersion": "0.0.0"}', encoding="utf-8")
-            bad_html = Path(tmpdir) / "should-not-exist.html"
+            bad_html = proj_dir / "should-not-exist.html"
             proc_bad = subprocess.run(
-                [sys.executable, str(VALIDATOR_CLI), str(bad_json), "--template", str(TEMPLATE_HTML), "--out", str(bad_html)],
+                [sys.executable, str(VALIDATOR_CLI), str(bad_json), "--out", str(bad_html)],
+                cwd=str(proj_dir),
                 capture_output=True,
                 text=True,
                 check=False,

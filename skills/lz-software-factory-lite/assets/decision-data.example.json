@@ -9,6 +9,7 @@
     "pageTitle": "LZ-FACTORY // Decision Selector"
   },
   "ui": {
+    "pageTitle": "LZ-FACTORY // Decision Selector",
     "navAria": "Decision workflow steps",
     "btnDetail": "View Details",
     "btnSelectSingle": "Select & Continue",
@@ -36,17 +37,14 @@
     "copyReady": "Prompt ready to paste back into agent session",
     "copyBlocked": "Clipboard access blocked; copy manually from preview",
     "toastCopied": "Prompt copied. Paste back into your agent session.",
-    "toastStepLocked": "locked for Step 1.",
-    "toastItemAdded": "added to selection.",
-    "toastItemRemoved": "removed from selection.",
     "heuristicButton": "+/-",
     "heuristicAria": "View heuristic trade-offs",
     "heuristicKicker": "TRADE-OFF HEURISTICS",
     "modalKicker": "DECISION BRIEF",
     "modalWhat": "01 // What It Does",
     "modalFit": "02 // Why It Fits This Project",
-    "modalBestPractices": "04 // Current Best Practices",
-    "modalDocs": "05 // Official Documentation",
+    "modalBestPractices": "03 // Current Best Practices",
+    "modalDocs": "04 // Official Documentation",
     "modalClose": "Close",
     "modalCloseAria": "Close option details",
     "modalConfirmSingle": "Lock This Option",
@@ -54,18 +52,18 @@
     "modalConfirmMultiKeep": "Keep Selected & Close",
     "selectedCountWord": "selected",
     "noNotesWord": "No extra notes.",
-    "emptyStepPrompt": "Select at least one option before copying the prompt.",
+    "emptyStepPrompt": "Complete required selections before copying the prompt.",
     "promptIntro": "Confirmed architectural decisions from Decision Selector:",
     "promptNotesLabel": "Notes",
-    "promptOutro": "Write the corresponding ADR in docs/adr/ and proceed to scaffold Pillar 05.",
+    "promptOutro": "Record an ADR in docs/adr/ if the choice meets the 3 ADR criteria, update docs/ARCHITECTURE.md, and proceed to the next open pillar.",
     "loadTitle": "Load Decision Configuration JSON",
-    "loadSubtitle": "Pick a valid JSON file below or assemble standalone index.html with validate_decision_json.py --out.",
+    "loadSubtitle": "Pick a valid JSON file below or assemble .factory/decisions/index.html with validate_decision_json.py --out.",
     "loadButton": "Choose JSON File (.json)",
     "loadErrorPrefix": "Failed to load JSON:",
     "emptyGroupMessage": "Select a primary stack in Step 1 to populate compatible libraries."
   },
   "output": {
-    "nextStepInstruction": "Lock the architecture ADR, align docs/ARCHITECTURE.md, and continue to frontend scaffold."
+    "nextStepInstruction": "Write docs/ARCHITECTURE.md contracts, record any qualifying ADRs in docs/adr/, and continue to Pillars 04-08."
   },
   "steps": [
     {
@@ -84,22 +82,10 @@
           "index": "01",
           "title": "React 19 + Vite 6 (SPA)",
           "subtitle": "Fast TypeScript client application consuming a standalone typed REST API with zero SSR server overhead.",
-          "tags": [
-            "Client SPA",
-            "Hono RPC",
-            "Zero SSR"
-          ],
+          "tags": ["Client SPA", "Hono RPC", "Zero SSR"],
           "meters": [
-            {
-              "label": "DELIVERY SPEED",
-              "value": 5,
-              "max": 5
-            },
-            {
-              "label": "PRD FIT SCORE",
-              "value": 5,
-              "max": 5
-            }
+            { "label": "DELIVERY SPEED", "value": 5, "max": 5 },
+            { "label": "PRD FIT SCORE", "value": 5, "max": 5 }
           ],
           "recommended": true,
           "defaultSelected": true,
@@ -119,12 +105,12 @@
                 "tone": "negative",
                 "points": [
                   "No HTML SSR for public marketing pages or social crawler tags",
-                  "Requires clean explicit loading skeletons above 400ms"
+                  "Requires explicit loading skeletons above 400ms"
                 ]
               }
             ]
           },
-          "description": "React 19 with Vite bundles a lean static frontend over clean REST or RPC boundaries without managing dual client/server hydration runtimes.",
+          "description": "React 19 with Vite bundles a lean static frontend over typed REST or RPC boundaries without managing dual client/server hydration runtimes.",
           "fitRationale": "Matches an operational authenticated workspace paired with token-gated public portal views that do not rely on search engine indexing.",
           "bestPractices": [
             "Eliminate sequential fetch waterfalls with parallel Promise.all() loaders",
@@ -132,14 +118,8 @@
             "Enforce explicit width/height and >400ms skeleton delays to keep CLS at 0"
           ],
           "docs": [
-            {
-              "label": "React 19 Official Docs",
-              "url": "https://react.dev/reference/react"
-            },
-            {
-              "label": "Vite Guide",
-              "url": "https://vite.dev/guide/"
-            }
+            { "label": "React 19 Official Docs", "url": "https://react.dev/reference/react" },
+            { "label": "Vite Guide", "url": "https://vite.dev/guide/" }
           ]
         },
         {
@@ -147,22 +127,10 @@
           "index": "02",
           "title": "Next.js 15 (App Router)",
           "subtitle": "Full-stack React with Server Components, streaming SSR, and integrated Backend-for-Frontend routes.",
-          "tags": [
-            "React RSC",
-            "App Router",
-            "SSR + BFF"
-          ],
+          "tags": ["React RSC", "App Router", "SSR + BFF"],
           "meters": [
-            {
-              "label": "DELIVERY SPEED",
-              "value": 3,
-              "max": 5
-            },
-            {
-              "label": "PRD FIT SCORE",
-              "value": 4,
-              "max": 5
-            }
+            { "label": "DELIVERY SPEED", "value": 3, "max": 5 },
+            { "label": "PRD FIT SCORE", "value": 4, "max": 5 }
           ],
           "recommended": false,
           "defaultSelected": false,
@@ -195,10 +163,7 @@
             "Prevent serial awaits in layouts using parallel Suspense boundaries"
           ],
           "docs": [
-            {
-              "label": "Next.js App Router Docs",
-              "url": "https://nextjs.org/docs/app"
-            }
+            { "label": "Next.js App Router Docs", "url": "https://nextjs.org/docs/app" }
           ]
         },
         {
@@ -206,22 +171,10 @@
           "index": "03",
           "title": "SvelteKit 2 (Full-Stack)",
           "subtitle": "Compiler-driven UI with progressive enhancement form actions and tiny client bundles.",
-          "tags": [
-            "Svelte 5 Runes",
-            "Form Actions",
-            "Tiny Bundle"
-          ],
+          "tags": ["Svelte 5 Runes", "Form Actions", "Tiny Bundle"],
           "meters": [
-            {
-              "label": "DELIVERY SPEED",
-              "value": 4,
-              "max": 5
-            },
-            {
-              "label": "PRD FIT SCORE",
-              "value": 4,
-              "max": 5
-            }
+            { "label": "DELIVERY SPEED", "value": 4, "max": 5 },
+            { "label": "PRD FIT SCORE", "value": 4, "max": 5 }
           ],
           "recommended": false,
           "defaultSelected": false,
@@ -246,18 +199,15 @@
               }
             ]
           },
-          "description": "SvelteKit pairs a compiled reactive UI with standard Web Fetch handlers, progressive forms, and zero boilerplate routing.",
-          "fitRationale": "Ideal when mobile performance on constrained networks matters and the backend logic fits comfortably inside typed SvelteKit endpoints.",
+          "description": "SvelteKit pairs a compiled reactive UI with standard Web Fetch handlers, progressive forms, and minimal boilerplate routing.",
+          "fitRationale": "Ideal when mobile performance on constrained networks matters and backend logic fits comfortably inside typed SvelteKit endpoints.",
           "bestPractices": [
             "Run authentication checks in hooks.server.ts and re-verify inside mutations",
             "Keep server-only secrets inside $env/static/private modules",
             "Use fail() with structured field validation feedback on form actions"
           ],
           "docs": [
-            {
-              "label": "SvelteKit Official Docs",
-              "url": "https://svelte.dev/docs/kit/introduction"
-            }
+            { "label": "SvelteKit Official Docs", "url": "https://svelte.dev/docs/kit/introduction" }
           ]
         }
       ]
@@ -278,18 +228,9 @@
             "id": "tanstack-query",
             "index": "L1",
             "title": "TanStack Query v5",
-            "subtitle": "Server state synchronization, caching, optimistic updates, and clean invalidation.",
-            "tags": [
-              "Data Fetching",
-              "Cache Sync"
-            ],
-            "meters": [
-              {
-                "label": "ECOSYSTEM FIT",
-                "value": 5,
-                "max": 5
-              }
-            ],
+            "subtitle": "Server state synchronization, caching, optimistic updates, and query invalidation.",
+            "tags": ["Data Fetching", "Cache Sync"],
+            "meters": [{ "label": "ECOSYSTEM FIT", "value": 5, "max": 5 }],
             "recommended": true,
             "defaultSelected": true,
             "tooltip": {
@@ -298,17 +239,12 @@
                 {
                   "heading": "+ Strengths",
                   "tone": "positive",
-                  "points": [
-                    "Eliminates manual useEffect loading/error boilerplate",
-                    "Scoped queryKeys avoid stale KPI reads after mutations"
-                  ]
+                  "points": ["Eliminates manual useEffect loading/error boilerplate", "Scoped queryKeys avoid stale KPI reads after mutations"]
                 },
                 {
                   "heading": "- Trade-offs",
                   "tone": "negative",
-                  "points": [
-                    "Adds slight bundle overhead (~13KB gzipped) for simple static sites"
-                  ]
+                  "points": ["Adds slight bundle overhead (~13KB gzipped) for simple static sites"]
                 }
               ]
             },
@@ -318,30 +254,15 @@
               "Define structured queryKey factories per domain entity",
               "Avoid duplicating server data inside global client stores"
             ],
-            "docs": [
-              {
-                "label": "TanStack Query Docs",
-                "url": "https://tanstack.com/query/latest/docs/framework/react/overview"
-              }
-            ]
+            "docs": [{ "label": "TanStack Query Docs", "url": "https://tanstack.com/query/latest/docs/framework/react/overview" }]
           },
           {
             "id": "zod-rhf",
             "index": "L2",
             "title": "React Hook Form + Zod",
-            "subtitle": "Zero-re-render form state paired with shared runtime schema validation.",
-            "tags": [
-              "Forms",
-              "Validation",
-              "Shared Schema"
-            ],
-            "meters": [
-              {
-                "label": "ECOSYSTEM FIT",
-                "value": 5,
-                "max": 5
-              }
-            ],
+            "subtitle": "Minimal-re-render form state paired with shared runtime schema validation.",
+            "tags": ["Forms", "Validation", "Shared Schema"],
+            "meters": [{ "label": "ECOSYSTEM FIT", "value": 5, "max": 5 }],
             "recommended": true,
             "defaultSelected": true,
             "tooltip": {
@@ -350,17 +271,12 @@
                 {
                   "heading": "+ Strengths",
                   "tone": "positive",
-                  "points": [
-                    "Share one Zod contract between client forms and API routes",
-                    "Minimal keystroke re-renders on long invoice line-item tables"
-                  ]
+                  "points": ["Share one Zod contract between client forms and API routes", "Minimal keystroke re-renders on long invoice line-item tables"]
                 },
                 {
                   "heading": "- Trade-offs",
                   "tone": "negative",
-                  "points": [
-                    "Dynamic field arrays require careful key handling"
-                  ]
+                  "points": ["Dynamic field arrays require careful key handling"]
                 }
               ]
             },
@@ -368,17 +284,11 @@
             "fitRationale": "Prevents invalid phone formats, negative tax rates, and floating-point input mistakes before hitting the server.",
             "bestPractices": [
               "Validate currency totals as integers in smallest currency unit or cents",
-              "Map field errors cleanly into 3-signal inline accessible error messages"
+              "Map field errors into 3-signal inline accessible error messages"
             ],
             "docs": [
-              {
-                "label": "React Hook Form Docs",
-                "url": "https://react-hook-form.com/get-started"
-              },
-              {
-                "label": "Zod Official Docs",
-                "url": "https://zod.dev/"
-              }
+              { "label": "React Hook Form Docs", "url": "https://react-hook-form.com/get-started" },
+              { "label": "Zod Official Docs", "url": "https://zod.dev/" }
             ]
           },
           {
@@ -386,17 +296,8 @@
             "index": "L3",
             "title": "Tailwind CSS v4",
             "subtitle": "Zero-runtime utility styling with native CSS variables and OKLCH color tokens.",
-            "tags": [
-              "CSS Tokens",
-              "OKLCH"
-            ],
-            "meters": [
-              {
-                "label": "ECOSYSTEM FIT",
-                "value": 5,
-                "max": 5
-              }
-            ],
+            "tags": ["CSS Tokens", "OKLCH"],
+            "meters": [{ "label": "ECOSYSTEM FIT", "value": 5, "max": 5 }],
             "recommended": true,
             "defaultSelected": false,
             "tooltip": {
@@ -405,17 +306,12 @@
                 {
                   "heading": "+ Strengths",
                   "tone": "positive",
-                  "points": [
-                    "Native @theme CSS token integration for Light and Dark modes",
-                    "Tiny purged production CSS bundle"
-                  ]
+                  "points": ["Native @theme CSS token integration for Light and Dark modes", "Tiny purged production CSS bundle"]
                 },
                 {
                   "heading": "- Trade-offs",
                   "tone": "negative",
-                  "points": [
-                    "Long utility strings require component extraction for readability"
-                  ]
+                  "points": ["Long utility strings require component extraction for readability"]
                 }
               ]
             },
@@ -425,12 +321,7 @@
               "Anchor palette colors in DESIGN.md and @theme tokens rather than arbitrary hex values",
               "Apply text-base on mobile touch inputs to prevent Safari zoom"
             ],
-            "docs": [
-              {
-                "label": "Tailwind CSS Docs",
-                "url": "https://tailwindcss.com/docs"
-              }
-            ]
+            "docs": [{ "label": "Tailwind CSS Docs", "url": "https://tailwindcss.com/docs" }]
           }
         ],
         "nextjs-app-router": [
@@ -439,17 +330,8 @@
             "index": "L1",
             "title": "Zod Schema Contracts",
             "subtitle": "Strict input validation across Route Handlers, Server Actions, and forms.",
-            "tags": [
-              "Validation",
-              "Type Safety"
-            ],
-            "meters": [
-              {
-                "label": "ECOSYSTEM FIT",
-                "value": 5,
-                "max": 5
-              }
-            ],
+            "tags": ["Validation", "Type Safety"],
+            "meters": [{ "label": "ECOSYSTEM FIT", "value": 5, "max": 5 }],
             "recommended": true,
             "defaultSelected": true,
             "tooltip": {
@@ -458,47 +340,27 @@
                 {
                   "heading": "+ Strengths",
                   "tone": "positive",
-                  "points": [
-                    "Prevents trusting unvalidated FormData or JSON payloads on Server Actions"
-                  ]
+                  "points": ["Prevents trusting unvalidated FormData or JSON payloads on Server Actions"]
                 },
                 {
                   "heading": "- Trade-offs",
                   "tone": "negative",
-                  "points": [
-                    "Requires explicit safeParse error mapping to UI fields"
-                  ]
+                  "points": ["Requires explicit safeParse error mapping to UI fields"]
                 }
               ]
             },
             "description": "TypeScript-first schema validation safeguarding boundary payloads in Server Actions.",
             "fitRationale": "Secures Next.js mutation boundaries against malformed fields and mass assignment.",
-            "bestPractices": [
-              "Always parse req.json() and formData via schema.safeParse() before DB writes"
-            ],
-            "docs": [
-              {
-                "label": "Zod Docs",
-                "url": "https://zod.dev/"
-              }
-            ]
+            "bestPractices": ["Always parse req.json() and formData via schema.safeParse() before DB writes"],
+            "docs": [{ "label": "Zod Docs", "url": "https://zod.dev/" }]
           },
           {
             "id": "playwright-next",
             "index": "L2",
             "title": "Playwright E2E Suite",
             "subtitle": "Headless browser checks verifying SSR flows, auth guards, and layout regressions.",
-            "tags": [
-              "E2E Tests",
-              "Accessibility"
-            ],
-            "meters": [
-              {
-                "label": "ECOSYSTEM FIT",
-                "value": 5,
-                "max": 5
-              }
-            ],
+            "tags": ["E2E Tests", "Accessibility"],
+            "meters": [{ "label": "ECOSYSTEM FIT", "value": 5, "max": 5 }],
             "recommended": true,
             "defaultSelected": false,
             "tooltip": {
@@ -507,30 +369,19 @@
                 {
                   "heading": "+ Strengths",
                   "tone": "positive",
-                  "points": [
-                    "Tests real SSR hydration, redirects, and viewport behavior in CI"
-                  ]
+                  "points": ["Tests real SSR hydration, redirects, and viewport behavior in CI"]
                 },
                 {
                   "heading": "- Trade-offs",
                   "tone": "negative",
-                  "points": [
-                    "Slower than pure unit tests; reserve for critical user journeys"
-                  ]
+                  "points": ["Slower than pure unit tests; reserve for critical user journeys"]
                 }
               ]
             },
             "description": "Cross-browser end-to-end verification framework for web applications.",
             "fitRationale": "Validates full login-to-invoice flows and mobile 390px responsiveness before merge.",
-            "bestPractices": [
-              "Test at public user-facing routes and assertions, never internal CSS selectors"
-            ],
-            "docs": [
-              {
-                "label": "Next.js Testing Docs",
-                "url": "https://nextjs.org/docs/app/guides/testing/playwright"
-              }
-            ]
+            "bestPractices": ["Test at public user-facing routes and assertions, never internal CSS selectors"],
+            "docs": [{ "label": "Next.js Testing Docs", "url": "https://nextjs.org/docs/app/guides/testing/playwright" }]
           }
         ],
         "sveltekit-fullstack": [
@@ -539,17 +390,8 @@
             "index": "L1",
             "title": "SvelteKit Superforms + Zod",
             "subtitle": "Progressive-enhancement client and server validation built around SvelteKit Actions.",
-            "tags": [
-              "Progressive Forms",
-              "Zod"
-            ],
-            "meters": [
-              {
-                "label": "ECOSYSTEM FIT",
-                "value": 5,
-                "max": 5
-              }
-            ],
+            "tags": ["Progressive Forms", "Zod"],
+            "meters": [{ "label": "ECOSYSTEM FIT", "value": 5, "max": 5 }],
             "recommended": true,
             "defaultSelected": true,
             "tooltip": {
@@ -558,47 +400,27 @@
                 {
                   "heading": "+ Strengths",
                   "tone": "positive",
-                  "points": [
-                    "Works cleanly with and without client JavaScript execution"
-                  ]
+                  "points": ["Works with and without client JavaScript execution"]
                 },
                 {
                   "heading": "- Trade-offs",
                   "tone": "negative",
-                  "points": [
-                    "Coupled tightly to SvelteKit form action conventions"
-                  ]
+                  "points": ["Coupled tightly to SvelteKit form action conventions"]
                 }
               ]
             },
             "description": "Type-safe form helper integrating Zod contracts with SvelteKit server load and action handlers.",
             "fitRationale": "Eliminates mismatch between client validation messages and server failure states.",
-            "bestPractices": [
-              "Run superValidate strictly on the server before database mutations"
-            ],
-            "docs": [
-              {
-                "label": "Superforms Docs",
-                "url": "https://superforms.rocks/"
-              }
-            ]
+            "bestPractices": ["Run superValidate strictly on the server before database mutations"],
+            "docs": [{ "label": "Superforms Docs", "url": "https://superforms.rocks/" }]
           },
           {
             "id": "vitest-svelte",
             "index": "L2",
             "title": "Vitest + Testing Library",
             "subtitle": "Fast unit and domain boundary test runner native to Vite.",
-            "tags": [
-              "Unit Tests",
-              "Vite Native"
-            ],
-            "meters": [
-              {
-                "label": "ECOSYSTEM FIT",
-                "value": 4,
-                "max": 5
-              }
-            ],
+            "tags": ["Unit Tests", "Vite Native"],
+            "meters": [{ "label": "ECOSYSTEM FIT", "value": 4, "max": 5 }],
             "recommended": true,
             "defaultSelected": false,
             "tooltip": {
@@ -607,30 +429,19 @@
                 {
                   "heading": "+ Strengths",
                   "tone": "positive",
-                  "points": [
-                    "Shares Vite module resolution and runs domain math checks in milliseconds"
-                  ]
+                  "points": ["Shares Vite module resolution and runs domain math checks in milliseconds"]
                 },
                 {
                   "heading": "- Trade-offs",
                   "tone": "negative",
-                  "points": [
-                    "Pair with Playwright for cookie/session boundary E2E checks"
-                  ]
+                  "points": ["Pair with Playwright for cookie/session boundary E2E checks"]
                 }
               ]
             },
             "description": "Vite-powered test runner designed for fast red-green domain seam cycles.",
             "fitRationale": "Catches financial rounding bugs and state transition edge cases before release.",
-            "bestPractices": [
-              "Assert against independent worked domain examples rather than duplicating logic"
-            ],
-            "docs": [
-              {
-                "label": "Svelte Testing Docs",
-                "url": "https://svelte.dev/docs/svelte/testing"
-              }
-            ]
+            "bestPractices": ["Assert against independent worked domain examples rather than duplicating logic"],
+            "docs": [{ "label": "Svelte Testing Docs", "url": "https://svelte.dev/docs/svelte/testing" }]
           }
         ]
       }

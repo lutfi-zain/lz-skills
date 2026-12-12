@@ -101,14 +101,22 @@
       display: none !important;
     }
 
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
     /* Full-viewport responsive blurred backdrop + GPU-only cursor glow */
     .ambient-canvas {
       position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      min-height: 100%;
+      inset: 0;
       z-index: 0;
       pointer-events: none;
       user-select: none;
@@ -163,8 +171,8 @@
       margin-inline: auto;
       padding: 24px 24px 32px;
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 20px;
-      overflow-x: clip;
     }
 
     /* Chamfer HUD Box + Precision SVG Perimeter */
@@ -270,6 +278,8 @@
     /* 1. Flushed Header Grid (Exact 28px Top Bar + Aligned Title Block) */
     .decision-header {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-width: 0;
       gap: 12px;
       padding-bottom: 16px;
       border-bottom: 1px solid var(--hud-hairline);
@@ -282,6 +292,7 @@
       align-items: center;
       gap: 12px;
       min-height: 28px;
+      min-width: 0;
     }
 
     .header-telemetry-group {
@@ -289,6 +300,8 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 10px;
+      min-width: 0;
+      max-width: 100%;
       min-height: 28px;
       font-family: var(--font-mono);
       font-size: var(--fs-xs);
@@ -299,8 +312,11 @@
 
     .telemetry-stack {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
-      height: 28px;
+      min-height: 28px;
+      max-width: 100%;
+      row-gap: 4px;
     }
 
     .t-chip-dark,
@@ -358,6 +374,7 @@
     }
 
     .step-tab {
+      position: relative;
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -382,6 +399,17 @@
         background-color var(--t-fast) var(--ease-out),
         color var(--t-fast) var(--ease-out),
         transform var(--t-fast) var(--ease-out);
+    }
+
+    .step-tab::before {
+      content: "";
+      position: absolute;
+      inset: -8px -2px;
+    }
+
+    .step-tab:focus-visible {
+      outline: 2px solid var(--accent-white);
+      outline-offset: 2px;
     }
 
     .step-tab:disabled {
@@ -464,6 +492,7 @@
     .cards-stage[data-switching="true"] {
       opacity: 0;
       transform: translateY(5px);
+      pointer-events: none;
     }
 
     .cards-grid {
@@ -471,6 +500,10 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 18px;
       align-items: stretch;
+    }
+
+    .cards-grid[data-cols="1"] {
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .cards-grid[data-cols="2"] {
@@ -482,10 +515,14 @@
       .cards-grid[data-cols="2"] {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
+      .cards-grid[data-cols="1"] {
+        grid-template-columns: minmax(0, 1fr);
+      }
     }
 
     @media (max-width: 720px) {
       .cards-grid,
+      .cards-grid[data-cols="1"],
       .cards-grid[data-cols="2"] {
         grid-template-columns: minmax(0, 1fr);
       }
@@ -500,6 +537,8 @@
     /* Card + Hover Sibling Blur Spotlight */
     .option-card {
       position: relative;
+      min-width: 0;
+      max-width: 100%;
       display: flex;
       flex-direction: column;
       transition:
@@ -565,9 +604,10 @@
     /* Card Top Notch Header */
     .card-top-notch {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px 10px;
       padding-right: 14px;
       min-height: 36px;
       border-bottom: 1px solid var(--hud-hairline);
@@ -701,6 +741,7 @@
     .hud-tag-chip {
       position: relative;
       display: inline-flex;
+      max-width: 100%;
       isolation: isolate;
     }
 
@@ -714,8 +755,8 @@
       font-size: var(--fs-xs);
       letter-spacing: 0.04em;
       color: var(--ink-secondary);
-      white-space: nowrap;
       line-height: 1.25;
+      overflow-wrap: anywhere;
     }
 
     .meter-list {
@@ -768,9 +809,9 @@
       padding: 12px 20px 16px;
       border-top: 1px solid var(--hud-hairline);
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 10px;
-      align-items: center;
+      align-items: stretch;
     }
 
     .hazard-corner {
@@ -803,7 +844,7 @@
       font-size: var(--fs-sm);
       font-weight: 600;
       letter-spacing: 0.01em;
-      white-space: nowrap;
+      text-align: center;
       border: none;
       cursor: pointer;
       touch-action: manipulation;
@@ -811,7 +852,8 @@
       transition:
         transform var(--t-fast) var(--ease-out),
         background-color var(--t-fast) var(--ease-out),
-        color var(--t-fast) var(--ease-out);
+        color var(--t-fast) var(--ease-out),
+        opacity var(--t-fast) var(--ease-out);
       clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
     }
 
@@ -820,8 +862,18 @@
       outline-offset: 2px;
     }
 
-    .hud-btn:active {
+    .hud-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .hud-btn:not(:disabled):active {
       transform: scale(0.97);
+    }
+
+    .loader-actions label:has(+ input:focus-visible) {
+      outline: 2px solid var(--accent-white);
+      outline-offset: 2px;
     }
 
     .hud-btn-secondary {
@@ -868,6 +920,8 @@
     .action-dock {
       padding: 14px 20px;
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-width: 0;
       gap: 10px;
     }
 
@@ -878,7 +932,7 @@
       align-items: center;
     }
 
-    @media (max-width: 960px) {
+    @media (max-width: 1080px) {
       .dock-main-row {
         grid-template-columns: minmax(0, 1fr);
         gap: 10px;
@@ -889,7 +943,7 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      min-width: 210px;
+      min-width: 0;
     }
 
     .dock-index-badge {
@@ -909,7 +963,9 @@
 
     .dock-selection-text {
       display: grid;
+      min-width: 0;
       gap: 2px;
+      overflow-wrap: anywhere;
     }
 
     .dock-selection-kicker {
@@ -990,8 +1046,9 @@
     }
 
     .preview-toggle-btn {
+      position: relative;
       padding: 4px 0;
-      min-height: 32px;
+      min-height: 36px;
       background: transparent;
       border: none;
       color: var(--ink-secondary);
@@ -1005,6 +1062,18 @@
       text-underline-offset: 0.25em;
       text-decoration-color: var(--hud-line);
       touch-action: manipulation;
+    }
+
+    .preview-toggle-btn::before {
+      content: "";
+      position: absolute;
+      inset: -4px -8px;
+    }
+
+    .preview-toggle-btn:focus-visible,
+    .prompt-drawer:focus-visible {
+      outline: 2px solid var(--accent-white);
+      outline-offset: 2px;
     }
 
     @media (hover: hover) and (pointer: fine) {
@@ -1039,6 +1108,8 @@
       position: fixed;
       z-index: var(--z-tooltip);
       width: min(308px, calc(100vw - 24px));
+      max-height: min(65dvh, 420px);
+      overflow-y: auto;
       padding: 14px 16px;
       background: oklch(0.155 0.008 270 / 0.94);
       backdrop-filter: blur(18px) saturate(120%);
@@ -1054,6 +1125,10 @@
         transform 140ms var(--ease-out);
       display: grid;
       gap: 10px;
+    }
+
+    .heuristic-tooltip[data-pinned="true"] {
+      pointer-events: auto;
     }
 
     .heuristic-tooltip[data-open="true"] {
@@ -1206,6 +1281,7 @@
     }
 
     .dialog-header {
+      flex-shrink: 0;
       position: relative;
       padding: 16px 22px 14px;
       border-bottom: 1px solid var(--hud-hairline);
@@ -1277,6 +1353,11 @@
       inset: -4px;
     }
 
+    .dialog-close-btn:focus-visible {
+      outline: 2px solid var(--accent-white);
+      outline-offset: 2px;
+    }
+
     .dialog-close-btn:active {
       transform: scale(0.95);
     }
@@ -1289,6 +1370,8 @@
     }
 
     .dialog-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
       overflow-y: auto;
       padding: 16px 22px;
       display: grid;
@@ -1364,6 +1447,16 @@
       transition: color var(--t-fast) var(--ease-out), text-decoration-color var(--t-fast) var(--ease-out);
     }
 
+    .doc-link:focus-visible {
+      outline: 2px solid var(--accent-white);
+      outline-offset: 2px;
+    }
+
+    .doc-link-invalid {
+      color: var(--ink-muted);
+      font-size: var(--fs-sm);
+    }
+
     @media (hover: hover) and (pointer: fine) {
       .doc-link:hover {
         color: var(--accent-signal);
@@ -1372,6 +1465,7 @@
     }
 
     .dialog-footer {
+      flex-shrink: 0;
       padding: 14px 22px 18px;
       border-top: 1px solid var(--hud-hairline);
       display: flex;
@@ -1465,6 +1559,21 @@
         gap: 16px;
       }
 
+      .telemetry-stack {
+        gap: 4px;
+      }
+
+      .t-chip-dark,
+      .t-chip-bright {
+        height: auto;
+        min-height: 28px;
+        padding: 6px 12px;
+        white-space: normal;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+        margin-inline-start: 0;
+      }
+
       .card-footer {
         grid-template-columns: 1fr;
       }
@@ -1479,6 +1588,18 @@
         left: 14px;
         right: 14px;
         bottom: 14px;
+      }
+    }
+
+    @media (forced-colors: active) {
+      .hud-glass,
+      .step-tab,
+      .hud-btn,
+      .heuristic-tooltip,
+      .hud-toast,
+      .info-block,
+      .dock-note-input {
+        border: 1px solid ButtonText;
       }
     }
   </style>
@@ -1497,12 +1618,12 @@
         <p class="loader-sub" id="loader-subtitle">
           Pick or drag your generated decision JSON file below, or assemble a standalone index.html with the validator script for direct file:// opening.
         </p>
-        <pre class="loader-cmd" id="loader-cmd">python3 validate_decision_json.py decision-data.json --out index.html</pre>
+        <pre class="loader-cmd" id="loader-cmd">python3 &lt;skill-dir&gt;/scripts/validate_decision_json.py .factory/decisions/&lt;pillar&gt;.decision-data.json --out .factory/decisions/index.html</pre>
         <div class="loader-actions">
           <label class="hud-btn hud-btn-primary" for="json-file-input" id="loader-btn-label">
             Select JSON File (.json)
           </label>
-          <input type="file" id="json-file-input" accept=".json,application/json" hidden />
+          <input type="file" id="json-file-input" accept=".json,application/json" class="sr-only" />
         </div>
         <p class="loader-error" id="loader-error" hidden></p>
       </div>
@@ -1538,7 +1659,7 @@
     </header>
 
     <!-- 2. REUSABLE N-STEP HUD CARD STAGE -->
-    <section class="cards-stage" id="cards-stage" aria-live="polite" hidden>
+    <section class="cards-stage" id="cards-stage" hidden>
       <div class="cards-grid" id="cards-grid"></div>
     </section>
 
@@ -1670,19 +1791,19 @@
         btnDetail: "View Details",
         btnSelectSingle: "Choose",
         btnSelectedSingle: "Selected",
-        btnToggleOn: "Selected ✓",
+        btnToggleOn: "Selected",
         btnToggleOff: "Select",
         btnPrevStep: "<- Previous Step",
         btnNextStep: "Next Step ->",
         btnCopy: "Copy Prompt",
-        btnCopied: "Copied ✓",
-        btnCopyFallback: "Open Text",
+        btnCopied: "Copied",
+        btnCopyFallback: "Show Text",
         recFlag: "REC // PRIMARY",
-        libRecFlag: "REC // STANDARD",
+        libRecFlag: "REC // CORE",
         statusSelected: "SELECTED",
         statusReady: "READY",
-        statusActiveSingle: "ACTIVE",
-        selectionSingleBadge: "SINGLE SELECT",
+        statusActiveSingle: "LOCKED",
+        selectionSingleBadge: "SINGLE CHOICE",
         selectionMultipleBadge: "MULTI-SELECT",
         summaryKicker: "SELECTION SUMMARY",
         noneSelected: "Nothing selected yet",
@@ -1693,17 +1814,14 @@
         copyReady: "Prompt ready to paste into agent session",
         copyBlocked: "Clipboard blocked by browser, copy manually from preview",
         toastCopied: "Prompt copied. Paste back into your agent session.",
-        toastStepLocked: "selected.",
-        toastItemAdded: "added.",
-        toastItemRemoved: "removed.",
         heuristicButton: "+/-",
         heuristicAria: "Heuristic analysis summary",
         heuristicKicker: "HEURISTIC ANALYSIS",
         modalKicker: "INFORMATION REQUEST",
         modalWhat: "01 // What Is This?",
         modalFit: "02 // Why It Fits This Project",
-        modalBestPractices: "04 // Latest Best Practices",
-        modalDocs: "05 // Official Documentation",
+        modalBestPractices: "03 // Latest Best Practices",
+        modalDocs: "04 // Official Documentation",
         modalClose: "Close",
         modalCloseAria: "Close option details",
         modalConfirmSingle: "Select This Option",
@@ -1711,12 +1829,12 @@
         modalConfirmMultiKeep: "Keep Selected & Close",
         selectedCountWord: "selected",
         noNotesWord: "No extra notes.",
-        emptyStepPrompt: "Complete at least one selection before copying the prompt.",
+        emptyStepPrompt: "Complete required selections before copying the prompt.",
         promptIntro: "Here are my selections from the Decision Selector:",
         promptNotesLabel: "Custom notes",
         promptOutro: "Record ADRs for these choices and continue to the next step.",
         loadTitle: "Load Decision Configuration JSON",
-        loadSubtitle: "Pick or drag your decision JSON file below, or assemble index.html via the validator CLI.",
+        loadSubtitle: "Pick or drag your decision JSON file below, or run the validator script with --out index.html.",
         loadButton: "Select JSON File (.json)",
         loadErrorPrefix: "Failed to load JSON:",
         emptyGroupMessage: "No parent option chosen yet to populate this step."
@@ -1738,7 +1856,11 @@
         tipShowTimer: null,
         tipGraceTimer: null,
         tipHot: false,
-        tipActiveCardKey: null
+        tipActiveCardKey: null,
+        tipPinned: false,
+        tipTriggerEl: null,
+        lastTriggerStepIdx: 0,
+        lastTriggerItemId: null
       };
 
       /* Chamfer SVG Vector Border Generator */
@@ -1758,8 +1880,13 @@
         var h = Math.round(box.clientHeight);
         if (w < 8 || h < 8) return;
 
-        var chamfer = Math.min(Number(box.getAttribute("data-hud-chamfer") || 14), Math.floor(Math.min(w, h) / 2) - 1);
+        var rawChamfer = box.getAttribute("data-hud-chamfer");
+        var baseChamfer = rawChamfer === null ? 14 : Number(rawChamfer);
+        var chamfer = Math.max(0, Math.min(Number.isFinite(baseChamfer) ? baseChamfer : 14, Math.floor(Math.min(w, h) / 2) - 1));
         var noReticle = box.hasAttribute("data-no-reticle");
+        var sizeKey = w + "x" + h + ":" + chamfer + ":" + (noReticle ? "0" : "1");
+        if (box._hudSizeKey === sizeKey && findDirectChildByClass(box, "hud-svg-frame")) return;
+        box._hudSizeKey = sizeKey;
 
         var glass = findDirectChildByClass(box, "hud-glass");
         if (glass) {
@@ -1786,19 +1913,26 @@
           " L " + pad + " " + (h - pad) +
           " L " + pad + " " + (chamfer + pad) + " Z";
 
-        svg.innerHTML = "";
-        var pOutline = document.createElementNS(svgNS, "path");
-        pOutline.setAttribute("class", "hud-svg-stroke");
+        var pOutline = findDirectChildByClass(svg, "hud-svg-stroke");
+        if (!pOutline) {
+          pOutline = document.createElementNS(svgNS, "path");
+          pOutline.setAttribute("class", "hud-svg-stroke");
+          svg.appendChild(pOutline);
+        }
         pOutline.setAttribute("d", pathData);
-        svg.appendChild(pOutline);
 
+        var pReticle = findDirectChildByClass(svg, "hud-svg-reticle");
         if (!noReticle) {
           var tr = "M " + (w - 13) + " 0.5 L " + (w - 0.5) + " 0.5 L " + (w - 0.5) + " 13";
           var bl = "M 0.5 " + (h - 13) + " L 0.5 " + (h - 0.5) + " L 13 " + (h - 0.5);
-          var pReticle = document.createElementNS(svgNS, "path");
-          pReticle.setAttribute("class", "hud-svg-reticle");
+          if (!pReticle) {
+            pReticle = document.createElementNS(svgNS, "path");
+            pReticle.setAttribute("class", "hud-svg-reticle");
+            svg.appendChild(pReticle);
+          }
           pReticle.setAttribute("d", tr + " " + bl);
-          svg.appendChild(pReticle);
+        } else if (pReticle) {
+          pReticle.remove();
         }
       }
 
@@ -1809,7 +1943,8 @@
       });
 
       function observeAllHudBoxes() {
-        document.querySelectorAll("[data-hud-chamfer]").forEach(function (box) {
+        var boxes = Array.prototype.slice.call(document.querySelectorAll("[data-hud-chamfer]"));
+        boxes.forEach(function (box) {
           syncHudBoxOutline(box);
           hudObserver.observe(box);
         });
@@ -1851,16 +1986,50 @@
         return getItemsForStep(step).find(function (it) { return it.id === itemId; }) || null;
       }
 
+      function getEffectiveMin(step) {
+        var rawMin = typeof step.minSelect === "number" ? step.minSelect : 0;
+        var avail = getItemsForStep(step).length;
+        return Math.max(0, Math.min(rawMin, avail));
+      }
+
       function isStepSatisfied(idx) {
         var step = data.steps[idx];
         if (!step) return false;
+        if (step.dependsOn) {
+          var parentSel = state.selectionsByStep[step.dependsOn] || [];
+          if (parentSel.length === 0) return false;
+        }
         var chosen = state.selectionsByStep[step.id] || [];
-        var minReq = typeof step.minSelect === "number" ? step.minSelect : 0;
-        return chosen.length >= minReq;
+        return chosen.length >= getEffectiveMin(step);
+      }
+
+      function getFirstUnsatisfiedIndex() {
+        for (var i = 0; i < data.steps.length; i++) {
+          if (!isStepSatisfied(i)) return i;
+        }
+        return data.steps.length;
+      }
+
+      function areAllActiveStepsSatisfied() {
+        return getFirstUnsatisfiedIndex() >= data.steps.length;
+      }
+
+      function sanitizeSingleLine(str) {
+        return String(str == null ? "" : str).replace(/[\r\n]+/g, " ").trim();
+      }
+
+      function isSafeHttpUrl(url) {
+        if (typeof url !== "string" || !url.trim() || /\s/.test(url.trim())) return false;
+        try {
+          var parsed = new URL(url.trim());
+          return (parsed.protocol === "https:" || parsed.protocol === "http:") && Boolean(parsed.hostname) && !parsed.username && !parsed.password;
+        } catch (err) {
+          return false;
+        }
       }
 
       function renderStaticChrome() {
-        document.title = ui.pageTitle || DEFAULT_UI.pageTitle;
+        document.title = ui.pageTitle || (data.meta && data.meta.pageTitle) || DEFAULT_UI.pageTitle;
         if (data.lang) document.documentElement.setAttribute("lang", data.lang);
 
         document.getElementById("header-brand-badge").textContent = (data.meta.brandBadge || "LZ-FACTORY").toUpperCase();
@@ -1884,6 +2053,7 @@
       function renderHeaderStep() {
         var currentStep = data.steps[state.stepIndex];
         var switcher = document.getElementById("step-switcher");
+        var firstUnsatisfied = getFirstUnsatisfiedIndex();
         switcher.innerHTML = "";
 
         data.steps.forEach(function (step, idx) {
@@ -1894,9 +2064,13 @@
           if (idx === state.stepIndex) {
             btn.setAttribute("aria-current", "step");
           }
+          var blockedByParent = false;
           if (step.dependsOn) {
             var parentSel = state.selectionsByStep[step.dependsOn] || [];
-            if (parentSel.length === 0) btn.disabled = true;
+            blockedByParent = parentSel.length === 0;
+          }
+          if (blockedByParent || idx > firstUnsatisfied) {
+            btn.disabled = true;
           }
           btn.addEventListener("click", function () {
             switchToStep(idx);
@@ -1920,16 +2094,17 @@
         return (
           '<div class="meter-row">' +
             '<span class="meter-label">' + escapeHTML(meter.label) + '</span>' +
+            '<span class="sr-only">' + escapeHTML(meter.value + ' / ' + meter.max) + '</span>' +
             '<span class="meter-segs" aria-hidden="true">' + segs + '</span>' +
           '</div>'
         );
       }
 
-      /* Dynamic Heuristic Tooltip + Reliable Mouse Hover Spotlight (avoids touch stickiness & Linux media-query quirks) */
+      /* Dynamic Heuristic Tooltip + Pointer/Touch/Keyboard Focus Support */
       var tooltipEl = document.getElementById("heuristic-tooltip");
       var gridEl = document.getElementById("cards-grid");
 
-      function positionAndShowTooltip(cardEl, item, key) {
+      function positionAndShowTooltip(cardEl, item, key, pinnedTriggerEl) {
         var tip = item.tooltip || { title: ui.heuristicKicker, sections: [] };
         document.getElementById("ht-kicker").textContent = tip.title || ui.heuristicKicker;
         document.getElementById("ht-code").textContent = "OPT-" + item.index;
@@ -1939,7 +2114,7 @@
 
         (tip.sections || []).forEach(function (sec) {
           var tone = sec.tone || "neutral";
-          var marker = sec.marker || (tone === "positive" ? "+" : (tone === "negative" ? "-" : "•"));
+          var marker = sec.marker || (tone === "positive" ? "+" : (tone === "negative" ? "-" : "*"));
 
           var group = document.createElement("div");
           group.className = "ht-group";
@@ -1968,13 +2143,27 @@
           sectionsHost.appendChild(group);
         });
 
+        if (state.tipTriggerEl && state.tipTriggerEl !== pinnedTriggerEl) {
+          state.tipTriggerEl.setAttribute("aria-expanded", "false");
+          state.tipTriggerEl.removeAttribute("aria-describedby");
+        }
+
+        state.tipPinned = Boolean(pinnedTriggerEl);
+        state.tipTriggerEl = pinnedTriggerEl || null;
+        if (state.tipTriggerEl) {
+          state.tipTriggerEl.setAttribute("aria-expanded", "true");
+          state.tipTriggerEl.setAttribute("aria-describedby", "heuristic-tooltip");
+        }
+
+        tooltipEl.setAttribute("data-pinned", state.tipPinned ? "true" : "false");
         tooltipEl.setAttribute("data-instant", state.tipHot ? "true" : "false");
         tooltipEl.setAttribute("data-open", "true");
         tooltipEl.setAttribute("aria-hidden", "false");
 
         var rect = cardEl.getBoundingClientRect();
+        var triggerRect = pinnedTriggerEl ? pinnedTriggerEl.getBoundingClientRect() : null;
         var tipW = Math.min(308, window.innerWidth - 24);
-        var tipH = tooltipEl.offsetHeight || 190;
+        var tipH = Math.min(tooltipEl.offsetHeight || 200, Math.round(window.innerHeight * 0.65));
 
         var left;
         var top = Math.max(14, Math.min(rect.top + 8, window.innerHeight - tipH - 14));
@@ -1984,8 +2173,12 @@
         } else if (rect.left - 12 - tipW >= 14) {
           left = rect.left - 12 - tipW;
         } else {
-          left = Math.max(12, Math.min(rect.left, window.innerWidth - tipW - 12));
-          top = Math.max(14, rect.top - tipH - 10);
+          left = Math.max(12, Math.min((triggerRect ? triggerRect.right - tipW : rect.left), window.innerWidth - tipW - 12));
+          if (triggerRect && triggerRect.bottom + 8 + tipH <= window.innerHeight - 14) {
+            top = triggerRect.bottom + 8;
+          } else {
+            top = Math.max(14, (triggerRect ? triggerRect.top : rect.top) - tipH - 8);
+          }
         }
 
         tooltipEl.style.left = left + "px";
@@ -1994,10 +2187,18 @@
         state.tipActiveCardKey = key;
       }
 
-      function hideTooltip(immediate) {
+      function hideTooltip(immediate, forcePinned) {
+        if (state.tipPinned && !forcePinned) return;
         clearTimeout(state.tipShowTimer);
         tooltipEl.setAttribute("data-open", "false");
+        tooltipEl.setAttribute("data-pinned", "false");
         tooltipEl.setAttribute("aria-hidden", "true");
+        if (state.tipTriggerEl) {
+          state.tipTriggerEl.setAttribute("aria-expanded", "false");
+          state.tipTriggerEl.removeAttribute("aria-describedby");
+          state.tipTriggerEl = null;
+        }
+        state.tipPinned = false;
         state.tipActiveCardKey = null;
         clearTimeout(state.tipGraceTimer);
         if (immediate) {
@@ -2018,7 +2219,7 @@
 
       function attachCardTooltipHandlers(cardEl, item, key) {
         cardEl.addEventListener("pointerenter", function (ev) {
-          if (ev.pointerType !== "mouse" || window.innerWidth <= 720) return;
+          if (ev.pointerType !== "mouse" || window.innerWidth <= 720 || state.tipPinned) return;
           gridEl.querySelectorAll('.option-card[data-hovered="true"]').forEach(function (prev) {
             if (prev !== cardEl) prev.removeAttribute("data-hovered");
           });
@@ -2029,28 +2230,28 @@
           clearTimeout(state.tipShowTimer);
           var delay = state.tipHot ? 0 : 120;
           state.tipShowTimer = setTimeout(function () {
-            positionAndShowTooltip(cardEl, item, key);
+            if (!state.tipPinned) {
+              positionAndShowTooltip(cardEl, item, key, null);
+            }
           }, delay);
         });
 
         cardEl.addEventListener("pointerleave", function (ev) {
           if (ev.pointerType !== "mouse") return;
           clearGridHoverState(cardEl);
-          hideTooltip(false);
+          hideTooltip(false, false);
         });
 
         var trigger = cardEl.querySelector(".heuristic-trigger");
         if (trigger) {
+          trigger.setAttribute("aria-expanded", "false");
           trigger.addEventListener("click", function (ev) {
             ev.stopPropagation();
-            if (tooltipEl.getAttribute("data-open") === "true" && state.tipActiveCardKey === key) {
-              hideTooltip(true);
+            if (tooltipEl.getAttribute("data-open") === "true" && state.tipActiveCardKey === key && state.tipPinned) {
+              hideTooltip(true, true);
             } else {
-              positionAndShowTooltip(cardEl, item, key);
+              positionAndShowTooltip(cardEl, item, key, trigger);
             }
-          });
-          trigger.addEventListener("blur", function () {
-            hideTooltip(false);
           });
         }
       }
@@ -2064,7 +2265,7 @@
 
         grid.innerHTML = "";
         grid.removeAttribute("data-hovering");
-        hideTooltip(true);
+        hideTooltip(true, true);
 
         if (items.length === 0) {
           grid.setAttribute("data-cols", "1");
@@ -2149,6 +2350,7 @@
       function switchToStep(nextIndex) {
         if (nextIndex < 0 || nextIndex >= data.steps.length) return;
         if (nextIndex === state.stepIndex) return;
+        if (nextIndex > getFirstUnsatisfiedIndex()) return;
 
         clearTimeout(state.stepTimer);
         var stageEl = document.getElementById("cards-stage");
@@ -2159,24 +2361,31 @@
         updateDock();
 
         if (reduce) {
+          stageEl.inert = false;
+          stageEl.removeAttribute("data-switching");
           renderCardsGrid();
           return;
         }
 
+        stageEl.inert = true;
         stageEl.setAttribute("data-switching", "true");
         state.stepTimer = setTimeout(function () {
           renderCardsGrid();
+          stageEl.inert = false;
           requestAnimationFrame(function () {
             stageEl.removeAttribute("data-switching");
           });
         }, 145);
       }
 
-      function reseedDependentSteps(changedStepId) {
+      function reseedDependentSteps(changedStepId, visited) {
+        var seen = visited || {};
+        if (seen[changedStepId]) return;
+        seen[changedStepId] = true;
         data.steps.forEach(function (step) {
           if (step.dependsOn === changedStepId) {
             seedStepSelection(step);
-            reseedDependentSteps(step.id);
+            reseedDependentSteps(step.id, seen);
           }
         });
       }
@@ -2210,6 +2419,7 @@
             }
           }
           state.selectionsByStep[step.id] = current;
+          reseedDependentSteps(step.id);
         }
 
         renderHeaderStep();
@@ -2218,39 +2428,38 @@
       }
 
       function buildPromptPayload() {
+        if (!areAllActiveStepsSatisfied()) {
+          return ui.emptyStepPrompt;
+        }
+
         var lines = [];
         var stepSummaries = [];
-        var hasAnySelection = false;
 
         data.steps.forEach(function (step) {
           var chosenIds = state.selectionsByStep[step.id] || [];
           var items = getItemsForStep(step);
           var chosenItems = items.filter(function (it) { return chosenIds.indexOf(it.id) !== -1; });
-          if (chosenItems.length > 0) hasAnySelection = true;
 
-          var names = chosenItems.map(function (it) { return it.title; });
+          var names = chosenItems.map(function (it) { return sanitizeSingleLine(it.title); });
           lines.push("step[" + step.id + "] (" + step.selectionMode + "): " + (names.length ? names.join(", ") : "-"));
           if (names.length) {
-            stepSummaries.push(step.tabLabel + ": " + names.join(", "));
+            stepSummaries.push(sanitizeSingleLine(step.tabLabel) + ": " + names.join(", "));
           }
         });
 
-        if (!hasAnySelection) {
-          return ui.emptyStepPrompt;
-        }
-
-        var notesText = state.notes.trim() || ui.noNotesWord;
+        var cleanNote = sanitizeSingleLine(state.notes);
+        var notesText = cleanNote || ui.noNotesWord;
 
         return (
           "[FACTORY_DECISION]\n" +
-          "project: " + data.meta.project + "\n" +
-          "pillar: " + data.meta.pillarCode + " - " + data.meta.pillarName + "\n" +
+          "project: " + sanitizeSingleLine(data.meta.project) + "\n" +
+          "pillar: " + sanitizeSingleLine(data.meta.pillarCode) + " - " + sanitizeSingleLine(data.meta.pillarName) + "\n" +
           lines.join("\n") + "\n" +
           "custom_notes: " + notesText + "\n" +
-          "next_step: " + data.output.nextStepInstruction + "\n" +
+          "next_step: " + sanitizeSingleLine(data.output.nextStepInstruction) + "\n" +
           "[/FACTORY_DECISION]\n\n" +
           ui.promptIntro + " " + stepSummaries.join(" | ") + ". " +
-          (state.notes.trim() ? (ui.promptNotesLabel + ": " + state.notes.trim() + " ") : "") +
+          (cleanNote ? (ui.promptNotesLabel + ": " + cleanNote + " ") : "") +
           ui.promptOutro
         );
       }
@@ -2258,6 +2467,8 @@
       function updateDock() {
         var isFirst = state.stepIndex === 0;
         var isLast = state.stepIndex === data.steps.length - 1;
+        var currentSatisfied = isStepSatisfied(state.stepIndex);
+        var allSatisfied = areAllActiveStepsSatisfied();
 
         var badgeEl = document.getElementById("dock-index-badge");
         var kickerEl = document.getElementById("dock-selection-kicker");
@@ -2266,6 +2477,7 @@
         var nextBtn = document.getElementById("btn-next-step");
         var copyBtn = document.getElementById("btn-copy");
         var drawerEl = document.getElementById("prompt-drawer");
+        var liveEl = document.getElementById("copy-live-status");
 
         badgeEl.textContent = "0" + (state.stepIndex + 1);
         kickerEl.textContent = ui.summaryKicker;
@@ -2286,12 +2498,31 @@
         if (!isFirst) prevBtn.removeAttribute("hidden");
         else prevBtn.setAttribute("hidden", "");
 
-        if (!isLast && isStepSatisfied(state.stepIndex)) {
+        var canAdvance = false;
+        if (!isLast && currentSatisfied) {
+          var nextStep = data.steps[state.stepIndex + 1];
+          if (!nextStep.dependsOn || (state.selectionsByStep[nextStep.dependsOn] || []).length > 0) {
+            canAdvance = true;
+          }
+        }
+
+        if (canAdvance) {
           nextBtn.removeAttribute("hidden");
           copyBtn.className = "hud-btn hud-btn-secondary copy-btn-fixed";
         } else {
           nextBtn.setAttribute("hidden", "");
           copyBtn.className = "hud-btn hud-btn-primary copy-btn-fixed";
+        }
+
+        copyBtn.disabled = !allSatisfied;
+        if (!allSatisfied) {
+          copyBtn.setAttribute("aria-disabled", "true");
+          liveEl.textContent = ui.emptyStepPrompt;
+        } else {
+          copyBtn.removeAttribute("aria-disabled");
+          if (liveEl.textContent === ui.emptyStepPrompt) {
+            liveEl.textContent = "";
+          }
         }
 
         drawerEl.textContent = buildPromptPayload();
@@ -2307,9 +2538,11 @@
         if (!item) return;
 
         clearTimeout(state.closeTimer);
-        hideTooltip(true);
+        hideTooltip(true, true);
         state.inspectedId = itemId;
         state.lastTriggerEl = triggerEl || document.activeElement;
+        state.lastTriggerStepIdx = state.stepIndex;
+        state.lastTriggerItemId = itemId;
 
         document.getElementById("dialog-code").textContent = ui.modalKicker + " // OPT-" + item.index;
         document.getElementById("dialog-title").textContent = item.title;
@@ -2352,13 +2585,20 @@
         var docsEl = document.getElementById("dialog-docs");
         docsEl.innerHTML = "";
         (item.docs || []).forEach(function (doc) {
-          var a = document.createElement("a");
-          a.className = "doc-link";
-          a.href = doc.url;
-          a.target = "_blank";
-          a.rel = "noopener noreferrer";
-          a.textContent = doc.label + " ↗";
-          docsEl.appendChild(a);
+          if (isSafeHttpUrl(doc.url)) {
+            var a = document.createElement("a");
+            a.className = "doc-link";
+            a.href = doc.url.trim();
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            a.textContent = doc.label + " ->";
+            docsEl.appendChild(a);
+          } else {
+            var span = document.createElement("span");
+            span.className = "doc-link-invalid";
+            span.textContent = (doc && doc.label ? doc.label : "Reference") + " (blocked non-HTTP URL)";
+            docsEl.appendChild(span);
+          }
         });
 
         var chooseBtn = document.getElementById("dialog-choose");
@@ -2380,8 +2620,28 @@
         });
       }
 
+      function restoreFocusAfterModalClose() {
+        if (state.lastTriggerEl && state.lastTriggerEl.isConnected && typeof state.lastTriggerEl.focus === "function") {
+          state.lastTriggerEl.focus();
+          return;
+        }
+        if (state.lastTriggerStepIdx === state.stepIndex && state.lastTriggerItemId) {
+          var fallbackBtn = gridEl.querySelector(
+            '[data-item-id="' + CSS.escape(state.lastTriggerItemId) + '"] [data-action="detail"]'
+          );
+          if (fallbackBtn && typeof fallbackBtn.focus === "function") {
+            fallbackBtn.focus();
+            return;
+          }
+        }
+        var activeTab = document.querySelector('.step-tab[aria-current="step"]');
+        if (activeTab && typeof activeTab.focus === "function") {
+          activeTab.focus();
+        }
+      }
+
       function closeDetail() {
-        if (!dialog.open) return;
+        if (!dialog.open || dialog.hasAttribute("data-closing")) return;
         clearTimeout(state.closeTimer);
         dialog.setAttribute("data-open", "false");
         dialog.setAttribute("data-closing", "true");
@@ -2391,15 +2651,20 @@
         state.closeTimer = setTimeout(function () {
           dialog.removeAttribute("data-closing");
           if (dialog.open) dialog.close();
-          if (state.lastTriggerEl && typeof state.lastTriggerEl.focus === "function") {
-            state.lastTriggerEl.focus();
-          }
+          state.inspectedId = null;
+          restoreFocusAfterModalClose();
         }, delay);
       }
 
       dialog.addEventListener("cancel", function (ev) {
         ev.preventDefault();
         closeDetail();
+      });
+      dialog.addEventListener("close", function () {
+        clearTimeout(state.closeTimer);
+        dialog.removeAttribute("data-closing");
+        dialog.setAttribute("data-open", "false");
+        state.inspectedId = null;
       });
       dialog.addEventListener("pointerdown", function (ev) {
         pointerDownOutside = (ev.target === dialog);
@@ -2415,6 +2680,9 @@
         ta.value = text;
         ta.setAttribute("readonly", "");
         ta.style.position = "fixed";
+        ta.style.top = "0";
+        ta.style.left = "0";
+        ta.style.fontSize = "16px";
         ta.style.opacity = "0";
         ta.style.pointerEvents = "none";
         document.body.appendChild(ta);
@@ -2447,17 +2715,28 @@
       }
 
       function copyPromptToClipboard() {
+        var liveEl = document.getElementById("copy-live-status");
+        if (!areAllActiveStepsSatisfied()) {
+          liveEl.textContent = ui.emptyStepPrompt;
+          return;
+        }
         var text = buildPromptPayload();
         var finishFeedback = function (ok) {
           var labelEl = document.getElementById("btn-copy-label");
-          var liveEl = document.getElementById("copy-live-status");
           clearTimeout(state.copyTimer);
           if (ok) {
             labelEl.textContent = ui.btnCopied;
             liveEl.textContent = ui.copyReady;
+            showToast(ui.toastCopied);
           } else {
             labelEl.textContent = ui.btnCopyFallback;
             liveEl.textContent = ui.copyBlocked;
+            var drawer = document.getElementById("prompt-drawer");
+            var toggleBtn = document.getElementById("btn-toggle-preview");
+            drawer.removeAttribute("hidden");
+            toggleBtn.setAttribute("aria-expanded", "true");
+            toggleBtn.textContent = ui.previewClose;
+            drawer.focus();
           }
           state.copyTimer = setTimeout(function () {
             labelEl.textContent = ui.btnCopy;
@@ -2477,11 +2756,23 @@
 
       /* Mount Loaded JSON Payload into Reusable Shell */
       function mountDecisionPayload(payload) {
-        if (!payload || !Array.isArray(payload.steps) || !payload.steps.length) {
-          throw new Error("Invalid decision JSON: missing non-empty 'steps' array.");
+        if (!payload || typeof payload !== "object" || !payload.meta || !Array.isArray(payload.steps) || !payload.steps.length) {
+          throw new Error("Invalid decision JSON: missing 'meta' or non-empty 'steps' array.");
         }
         data = payload;
         ui = Object.assign({}, DEFAULT_UI, payload.ui || {});
+
+        clearTimeout(state.stepTimer);
+        clearTimeout(state.closeTimer);
+        clearTimeout(state.copyTimer);
+        clearTimeout(state.toastTimer);
+        state.notes = "";
+        state.inspectedId = null;
+        document.getElementById("custom-notes").value = "";
+        document.getElementById("prompt-drawer").setAttribute("hidden", "");
+        document.getElementById("btn-toggle-preview").setAttribute("aria-expanded", "false");
+        document.getElementById("copy-live-status").textContent = "";
+        document.getElementById("loader-error").setAttribute("hidden", "");
 
         document.getElementById("loader-section").setAttribute("hidden", "");
         document.getElementById("app-header").removeAttribute("hidden");
@@ -2496,6 +2787,9 @@
       }
 
       function showLoaderFallback(errMsg) {
+        document.getElementById("loader-title").textContent = ui.loadTitle;
+        document.getElementById("loader-subtitle").textContent = ui.loadSubtitle;
+        document.getElementById("loader-btn-label").textContent = ui.loadButton;
         document.getElementById("app-header").setAttribute("hidden", "");
         document.getElementById("cards-stage").setAttribute("hidden", "");
         document.getElementById("dock-section").setAttribute("hidden", "");
@@ -2508,25 +2802,43 @@
         observeAllHudBoxes();
       }
 
-      function loadInitialJson() {
-        var params = new URLSearchParams(window.location.search);
-        var explicitUrl = params.get("data") || params.get("config");
+      function isSameOriginOrRelativeJson(candidate) {
+        if (typeof candidate !== "string" || !candidate.trim()) return false;
+        if (window.location.protocol === "file:") {
+          return false;
+        }
+        try {
+          var target = new URL(candidate, window.location.href);
+          return target.origin === window.location.origin;
+        } catch (err) {
+          return false;
+        }
+      }
 
-        if (!explicitUrl) {
-          var inlineEl = document.getElementById("decision-data");
-          var inlineRaw = inlineEl ? inlineEl.textContent.trim() : "";
-          if (inlineRaw) {
-            try {
-              mountDecisionPayload(JSON.parse(inlineRaw));
-              return;
-            } catch (err) {
-              showLoaderFallback(err && err.message ? err.message : String(err));
-              return;
-            }
+      function loadInitialJson() {
+        var inlineEl = document.getElementById("decision-data");
+        var inlineRaw = inlineEl ? inlineEl.textContent.trim() : "";
+        if (inlineRaw) {
+          try {
+            mountDecisionPayload(JSON.parse(inlineRaw));
+            return;
+          } catch (err) {
+            showLoaderFallback(err && err.message ? err.message : String(err));
+            return;
           }
         }
 
-        var jsonUrl = explicitUrl || "./decision-data.json";
+        var params = new URLSearchParams(window.location.search);
+        var explicitUrl = params.get("data") || params.get("config");
+        var jsonUrl = "./decision-data.json";
+        if (explicitUrl) {
+          if (!isSameOriginOrRelativeJson(explicitUrl)) {
+            showLoaderFallback("External ?data= override blocked; choose a local .json file below.");
+            return;
+          }
+          jsonUrl = explicitUrl;
+        }
+
         fetch(jsonUrl, { cache: "no-store" })
           .then(function (res) {
             if (!res.ok) throw new Error("HTTP " + res.status);
@@ -2540,27 +2852,29 @@
           });
       }
 
-      /* Manual File Input & Drag-Drop Support for file:// Sessions */
-      document.getElementById("json-file-input").addEventListener("change", function (ev) {
-        var file = ev.target.files && ev.target.files[0];
+      function handleDroppedOrPickedFile(file) {
         if (!file) return;
         file.text().then(function (txt) {
           mountDecisionPayload(JSON.parse(txt));
         }).catch(function (err) {
-          showLoaderFallback(err.message);
+          var msg = err && err.message ? err.message : String(err);
+          if (data) {
+            showToast(ui.loadErrorPrefix + " " + msg);
+          } else {
+            showLoaderFallback(msg);
+          }
         });
+      }
+
+      /* Manual File Input & Drag-Drop Support for file:// Sessions */
+      document.getElementById("json-file-input").addEventListener("change", function (ev) {
+        handleDroppedOrPickedFile(ev.target.files && ev.target.files[0]);
       });
 
       document.addEventListener("dragover", function (ev) { ev.preventDefault(); });
       document.addEventListener("drop", function (ev) {
         ev.preventDefault();
-        var file = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
-        if (!file) return;
-        file.text().then(function (txt) {
-          mountDecisionPayload(JSON.parse(txt));
-        }).catch(function (err) {
-          showLoaderFallback(err.message);
-        });
+        handleDroppedOrPickedFile(ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0]);
       });
 
       /* Event Wiring */
@@ -2622,9 +2936,22 @@
       });
 
       document.getElementById("btn-copy").addEventListener("click", copyPromptToClipboard);
-      window.addEventListener("scroll", function () { hideTooltip(true); }, { passive: true });
+      document.addEventListener("pointerdown", function (ev) {
+        if (!state.tipPinned) return;
+        if (tooltipEl.contains(ev.target)) return;
+        if (ev.target.closest && ev.target.closest(".heuristic-trigger")) return;
+        hideTooltip(true, true);
+      });
+      document.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape" && state.tipPinned && !dialog.open) {
+          var prevTrig = state.tipTriggerEl;
+          hideTooltip(true, true);
+          if (prevTrig && typeof prevTrig.focus === "function") prevTrig.focus();
+        }
+      });
+      window.addEventListener("scroll", function () { hideTooltip(true, true); }, { passive: true });
       window.addEventListener("resize", function () {
-        hideTooltip(true);
+        hideTooltip(true, true);
         if (window.innerWidth <= 720) {
           gridEl.removeAttribute("data-hovering");
           gridEl.querySelectorAll('.option-card[data-hovered="true"]').forEach(function (c) {

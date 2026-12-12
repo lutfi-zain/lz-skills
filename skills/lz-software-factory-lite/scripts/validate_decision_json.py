@@ -8,8 +8,7 @@ can open the resulting index.html directly via file:// without CORS errors.
 
 Usage:
     python3 validate_decision_json.py [path/to/decision-data.json] [--json]
-    python3 validate_decision_json.py decision-data.json --out index.html
-    python3 validate_decision_json.py decision-data.json --template assets/decision-board-fui.html --out .factory/decisions/index.html
+    python3 validate_decision_json.py .factory/decisions/stack.decision-data.json --out .factory/decisions/index.html
 """
 
 from __future__ import annotations
@@ -25,9 +24,12 @@ from urllib.parse import urlparse
 SUPPORTED_SCHEMA_VERSIONS = {"1.0.0"}
 VALID_SELECTION_MODES = {"single", "multiple"}
 VALID_TOOLTIP_TONES = {"positive", "negative", "neutral"}
+VALID_LAYOUT_COLS = {"auto", "2", "3", 2, 3}
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 
+# Matches every rendered user-facing key in DEFAULT_UI inside assets/decision-board-fui.html
 REQUIRED_UI_KEYS = (
+    "navAria",
     "btnDetail",
     "btnSelectSingle",
     "btnSelectedSingle",
@@ -37,16 +39,25 @@ REQUIRED_UI_KEYS = (
     "btnNextStep",
     "btnCopy",
     "btnCopied",
+    "btnCopyFallback",
     "recFlag",
+    "libRecFlag",
     "statusSelected",
     "statusReady",
+    "statusActiveSingle",
+    "selectionSingleBadge",
+    "selectionMultipleBadge",
     "summaryKicker",
     "noneSelected",
     "notePlaceholder",
+    "noteAria",
     "previewOpen",
     "previewClose",
+    "copyReady",
+    "copyBlocked",
     "toastCopied",
     "heuristicButton",
+    "heuristicAria",
     "heuristicKicker",
     "modalKicker",
     "modalWhat",
@@ -54,8 +65,21 @@ REQUIRED_UI_KEYS = (
     "modalBestPractices",
     "modalDocs",
     "modalClose",
+    "modalCloseAria",
+    "modalConfirmSingle",
+    "modalConfirmMultiAdd",
+    "modalConfirmMultiKeep",
+    "selectedCountWord",
+    "noNotesWord",
+    "emptyStepPrompt",
     "promptIntro",
+    "promptNotesLabel",
     "promptOutro",
+    "loadTitle",
+    "loadSubtitle",
+    "loadButton",
+    "loadErrorPrefix",
+    "emptyGroupMessage",
 )
 
 
@@ -66,8 +90,33 @@ def is_non_empty_str(val: Any) -> bool:
 def validate_url(url: Any) -> bool:
     if not is_non_empty_str(url):
         return False
-    parsed = urlparse(url)
-    return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
+    stripped = url.strip()
+    if stripped != url or any(ch.isspace() for ch in stripped):
+        return False
+    parsed = urlparse(stripped)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        return False
+    if parsed.username or parsed.password or "@" in parsed.netloc:
+        return False
+    return True
+
+
+def find_decoded_dashes(node: Any, path: str = "root") -> list[str]:
+    """Catch literal and Unicode-escaped em/en dashes across all decoded strings."""
+    hits: list[str] = []
+    if isinstance(node, str):
+        em = node.count("\u2014")
+        en = node.count("\u2013")
+        if em or en:
+            hits.append(f"{path}: contains forbidden em_dash={em}, en_dash={en}")
+    elif isinstance(node, list):
+        for idx, item in enumerate(node):
+            hits.extend(find_decoded_dashes(item, f"{path}[{idx}]"))
+    elif isinstance(node, dict):
+        for key, val in node.items():
+            hits.extend(find_decoded_dashes(key, f"{path}.<key:{key}>"))
+            hits.extend(find_decoded_dashes(val, f"{path}.{key}"))
+    return hits
 
 
 def validate_item(
@@ -122,8 +171,8 @@ def validate_item(
             m_val = meter.get("value")
             if not isinstance(m_max, int) or isinstance(m_max, bool) or not (1 <= m_max <= 5):
                 errors.append(f"{m_loc}.max: integer 1..5 required (got {m_max!r})")
-            elif not isinstance(m_val, (int, float)) or isinstance(m_val, bool) or not (0 <= m_val <= m_max):
-                errors.append(f"{m_loc}.value: number 0..{m_max} required (got {m_val!r})")
+            elif not isinstance(m_val, int) or isinstance(m_val, bool) or not (0 <= m_val <= m_max):
+                errors.append(f"{m_loc}.value: integer 0..{m_max} required (got {m_val!r})")
 
     tooltip = item.get("tooltip")
     if not isinstance(tooltip, dict):
@@ -145,6 +194,10 @@ def validate_item(
                     errors.append(f"{s_loc}.heading: required non-empty string")
                 if sec.get("tone") not in VALID_TOOLTIP_TONES:
                     errors.append(f"{s_loc}.tone: must be one of {sorted(VALID_TOOLTIP_TONES)}")
+                if "marker" in sec and sec["marker"] is not None:
+                    mk = sec["marker"]
+                    if not is_non_empty_str(mk) or len(mk.strip()) > 4:
+                        errors.append(f"{s_loc}.marker: optional non-empty string up to 4 chars")
                 points = sec.get("points")
                 if not isinstance(points, list) or not points:
                     errors.append(f"{s_loc}.points: required non-empty array of strings")
@@ -174,7 +227,9 @@ def validate_item(
             if not is_non_empty_str(doc.get("label")):
                 errors.append(f"{d_loc}.label: required non-empty string")
             if not validate_url(doc.get("url")):
-                errors.append(f"{d_loc}.url: must be valid http/https URL (got {doc.get('url')!r})")
+                errors.append(
+                    f"{d_loc}.url: must be valid http/https URL without credentials/whitespace (got {doc.get('url')!r})"
+                )
 
 
 def validate_document(path: Path) -> dict[str, Any]:
@@ -190,7 +245,7 @@ def validate_document(path: Path) -> dict[str, Any]:
     em_count = raw.count("\u2014")
     en_count = raw.count("\u2013")
     if em_count or en_count:
-        errors.append(f"typography rule failed: found em_dash={em_count}, en_dash={en_count} (must be 0)")
+        errors.append(f"typography rule failed: found raw em_dash={em_count}, en_dash={en_count} (must be 0)")
 
     try:
         data = json.loads(raw)
@@ -202,14 +257,17 @@ def validate_document(path: Path) -> dict[str, Any]:
             "stats": counters,
         }
 
+    errors.extend(find_decoded_dashes(data))
+
     if not isinstance(data, dict):
         return {"ok": False, "errors": ["root must be a JSON object"], "warnings": [], "stats": counters}
 
     if data.get("schemaVersion") not in SUPPORTED_SCHEMA_VERSIONS:
         errors.append(f"schemaVersion: must be one of {sorted(SUPPORTED_SCHEMA_VERSIONS)}")
 
-    if not is_non_empty_str(data.get("lang")):
-        errors.append("lang: required BCP-47 language code (e.g. 'en', 'id')")
+    lang = data.get("lang")
+    if not is_non_empty_str(lang) or len(lang.strip()) < 2:
+        errors.append("lang: required BCP-47 language code of length >= 2 (e.g. 'en', 'id')")
 
     meta = data.get("meta")
     if not isinstance(meta, dict):
@@ -218,6 +276,8 @@ def validate_document(path: Path) -> dict[str, Any]:
         for k in ("brandBadge", "pillarCode", "pillarName", "project"):
             if not is_non_empty_str(meta.get(k)):
                 errors.append(f"meta.{k}: required non-empty string")
+        if "pageTitle" in meta and meta["pageTitle"] is not None and not is_non_empty_str(meta["pageTitle"]):
+            errors.append("meta.pageTitle: must be a non-empty string when provided")
 
     ui = data.get("ui")
     if not isinstance(ui, dict):
@@ -226,6 +286,8 @@ def validate_document(path: Path) -> dict[str, Any]:
         for k in REQUIRED_UI_KEYS:
             if not is_non_empty_str(ui.get(k)):
                 errors.append(f"ui.{k}: required non-empty string")
+        if "pageTitle" in ui and ui["pageTitle"] is not None and not is_non_empty_str(ui["pageTitle"]):
+            errors.append("ui.pageTitle: must be a non-empty string when provided")
 
     output = data.get("output")
     if not isinstance(output, dict) or not is_non_empty_str(output.get("nextStepInstruction")):
@@ -237,7 +299,7 @@ def validate_document(path: Path) -> dict[str, Any]:
         return {"ok": False, "errors": errors, "warnings": warnings, "stats": counters}
 
     seen_step_ids: set[str] = set()
-    step_parent_item_ids: dict[str, list[str]] = {}
+    step_parent_meta: dict[str, tuple[list[str], str]] = {}
 
     for s_idx, step in enumerate(steps):
         s_loc = f"steps[{s_idx}]"
@@ -264,21 +326,29 @@ def validate_document(path: Path) -> dict[str, Any]:
 
         min_sel = step.get("minSelect")
         max_sel = step.get("maxSelect")
-        if not isinstance(min_sel, int) or isinstance(min_sel, bool) or min_sel < 0:
+        valid_min = isinstance(min_sel, int) and not isinstance(min_sel, bool) and min_sel >= 0
+        if not valid_min:
             errors.append(f"{s_loc}.minSelect: integer >= 0 required")
             min_sel = 0
-        if max_sel is not None:
+
+        if mode == "single":
+            if isinstance(max_sel, bool) or max_sel != 1:
+                errors.append(f"{s_loc}.maxSelect: must be 1 when selectionMode is 'single'")
+            if valid_min and min_sel > 1:
+                errors.append(f"{s_loc}.minSelect: cannot exceed 1 when selectionMode is 'single'")
+        elif max_sel is not None:
             if not isinstance(max_sel, int) or isinstance(max_sel, bool) or max_sel < 1:
                 errors.append(f"{s_loc}.maxSelect: null or integer >= 1 required")
-            elif mode == "single" and max_sel != 1:
-                errors.append(f"{s_loc}.maxSelect: must be 1 when selectionMode is 'single'")
-            elif min_sel > max_sel:
+            elif valid_min and min_sel > max_sel:
                 errors.append(f"{s_loc}: minSelect ({min_sel}) cannot exceed maxSelect ({max_sel})")
-        elif mode == "single":
-            warnings.append(f"{s_loc}.maxSelect: consider setting explicit 1 for selectionMode 'single'")
 
         if "autoAdvanceOnSingleSelect" in step and not isinstance(step["autoAdvanceOnSingleSelect"], bool):
             errors.append(f"{s_loc}.autoAdvanceOnSingleSelect: must be boolean if provided")
+
+        if "layoutCols" in step and step["layoutCols"] is not None:
+            lc = step["layoutCols"]
+            if isinstance(lc, bool) or lc not in VALID_LAYOUT_COLS:
+                errors.append(f"{s_loc}.layoutCols: must be one of ['auto', '2', '3', 2, 3]")
 
         has_items = "items" in step and step["items"] is not None
         has_dep = "dependsOn" in step and step["dependsOn"] is not None
@@ -304,22 +374,35 @@ def validate_document(path: Path) -> dict[str, Any]:
                 validate_item(item, f"{s_loc}.items[{i_idx}]", errors, seen_item_ids, counters)
                 if isinstance(item, dict) and item.get("defaultSelected") is True:
                     default_count += 1
+            if valid_min and min_sel > len(items):
+                errors.append(f"{s_loc}.minSelect ({min_sel}) exceeds available items count ({len(items)})")
             if mode == "single" and default_count > 1:
                 errors.append(f"{s_loc}: selectionMode='single' cannot have {default_count} defaultSelected items")
+            elif isinstance(max_sel, int) and not isinstance(max_sel, bool) and default_count > max_sel:
+                errors.append(f"{s_loc}: {default_count} defaultSelected items exceeds maxSelect ({max_sel})")
             collected_ids_for_children = sorted(seen_item_ids)
         else:
             parent_step_id = step["dependsOn"]
-            if parent_step_id not in step_parent_item_ids:
+            if parent_step_id not in step_parent_meta:
                 errors.append(f"{s_loc}.dependsOn: references unknown or later step {parent_step_id!r}")
                 continue
+            parent_ids, parent_mode = step_parent_meta[parent_step_id]
+            if parent_mode != "single":
+                errors.append(f"{s_loc}.dependsOn: parent step {parent_step_id!r} must use selectionMode='single'")
+
             groups = step["itemGroups"]
             if not isinstance(groups, dict) or not groups:
                 errors.append(f"{s_loc}.itemGroups: must be a non-empty object")
                 continue
-            expected_parents = set(step_parent_item_ids[parent_step_id])
-            missing_parents = sorted(expected_parents - set(groups.keys()))
+
+            expected_parents = set(parent_ids)
+            actual_parents = set(groups.keys())
+            missing_parents = sorted(expected_parents - actual_parents)
+            extra_parents = sorted(actual_parents - expected_parents)
             if missing_parents:
                 errors.append(f"{s_loc}.itemGroups: missing groups for parent items {missing_parents}")
+            if extra_parents:
+                errors.append(f"{s_loc}.itemGroups: unexpected unknown parent keys {extra_parents}")
 
             all_group_item_ids: set[str] = set()
             for g_key, g_items in groups.items():
@@ -332,15 +415,23 @@ def validate_document(path: Path) -> dict[str, Any]:
                     validate_item(item, f"{s_loc}.itemGroups[{g_key!r}][{i_idx}]", errors, seen_group_ids, counters)
                     if isinstance(item, dict) and item.get("defaultSelected") is True:
                         default_count += 1
+                if valid_min and min_sel > len(g_items):
+                    errors.append(
+                        f"{s_loc}.itemGroups[{g_key!r}]: minSelect ({min_sel}) exceeds available items count ({len(g_items)})"
+                    )
                 if mode == "single" and default_count > 1:
                     errors.append(
                         f"{s_loc}.itemGroups[{g_key!r}]: selectionMode='single' cannot have {default_count} defaultSelected items"
                     )
+                elif isinstance(max_sel, int) and not isinstance(max_sel, bool) and default_count > max_sel:
+                    errors.append(
+                        f"{s_loc}.itemGroups[{g_key!r}]: {default_count} defaultSelected items exceeds maxSelect ({max_sel})"
+                    )
                 all_group_item_ids.update(seen_group_ids)
             collected_ids_for_children = sorted(all_group_item_ids)
 
-        if is_non_empty_str(step_id):
-            step_parent_item_ids[step_id] = collected_ids_for_children
+        if is_non_empty_str(step_id) and mode in VALID_SELECTION_MODES:
+            step_parent_meta[step_id] = (collected_ids_for_children, mode)
 
     return {
         "ok": len(errors) == 0,
@@ -419,7 +510,7 @@ def main() -> int:
     parser.add_argument(
         "--out",
         default=None,
-        help="Optional output standalone HTML path (e.g., index.html) for direct file:// opening",
+        help="Optional output standalone HTML path (e.g., .factory/decisions/index.html) for direct file:// opening",
     )
     args = parser.parse_args()
 

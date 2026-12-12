@@ -6,68 +6,99 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   validate:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.11"]
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install CI validation dependency (jsonschema)
+        run: python3 -m pip install --no-cache-dir jsonschema
 
       - name: Run Python validator unit tests
         run: |
           python3 -m unittest discover -s skills/lz-software-factory-lite/scripts -p "test_*.py" -v
 
-      - name: Validate example JSON and assemble standalone Decision Board
+      - name: Run cold-start Decision Board CLI test from /tmp
         run: |
-          python3 skills/lz-software-factory-lite/scripts/validate_decision_json.py \
-            skills/lz-software-factory-lite/assets/decision-data.example.json \
-            --template skills/lz-software-factory-lite/assets/decision-board-fui.html \
-            --out /tmp/lz-decision-preview.html
+          REPO_ROOT="$PWD"
+          (cd /tmp && python3 "$REPO_ROOT/skills/lz-software-factory-lite/scripts/validate_decision_json.py" \
+            "$REPO_ROOT/skills/lz-software-factory-lite/assets/decision-data.example.json" \
+            --out /tmp/lz-decision-preview.html)
           test -s /tmp/lz-decision-preview.html
 
-      - name: Check Skill frontmatter, internal links, and character hygiene
+      - name: Validate frontmatter, relative links, JSON Schema, and hygiene
         run: |
+          python3 scripts/validate_repo.py --require-jsonschema
+
+      - name: Run headless Chromium E2E test on assembled file:// board
+        if: matrix.python-version == '3.11'
+        run: |
+          python3 -m pip install --no-cache-dir playwright
+          python3 -m playwright install chromium
           python3 - <<'PY'
-          import re
-          from pathlib import Path
+          from playwright.sync_api import sync_playwright
 
-          root = Path(".")
-          for skill_dir in sorted((root / "skills").iterdir()):
-              if not skill_dir.is_dir():
-                  continue
-              skill_md = skill_dir / "SKILL.md"
-              assert skill_md.is_file(), f"Missing SKILL.md in {skill_dir}"
-              text = skill_md.read_text(encoding="utf-8")
-              lines = text.splitlines()
-              assert len(lines) < 500, f"{skill_md} exceeds 500 lines ({len(lines)})"
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              page = browser.new_page(viewport={"width": 1440, "height": 900})
+              errors = []
+              page.on("pageerror", lambda err: errors.append(str(err)))
+              page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
 
-              match = re.match(r"^---\n(.*?)\n---\n", text, re.DOTALL)
-              assert match, f"Missing YAML frontmatter in {skill_md}"
-              fm = match.group(1)
-              name_m = re.search(r"^name:\s*(.+)$", fm, re.MULTILINE)
-              assert name_m, f"Missing name in {skill_md}"
-              skill_name = name_m.group(1).strip().strip('"\'')
-              assert skill_name == skill_dir.name, f"name {skill_name} != dir {skill_dir.name}"
-              assert re.fullmatch(r"[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?", skill_name), f"Invalid name: {skill_name}"
+              page.goto("file:///tmp/lz-decision-preview.html", wait_until="networkidle")
+              assert page.locator("article.option-card").count() == 3
 
-              for rel in re.findall(r"\]\((\./[^)#]+)\)", text):
-                  target = (skill_dir / rel).resolve()
-                  assert target.exists(), f"Broken link {rel} in {skill_md}"
-                  parts = Path(rel).parts
-                  assert len(parts) <= 2, f"Nested link depth > 1: {rel} in {skill_md}"
+              # Verify default preselection keeps Copy Prompt enabled
+              assert not page.locator("#btn-copy").is_disabled()
 
-          for path in root.rglob("*"):
-              if ".git" in path.parts or not path.is_file():
-                  continue
-              if path.suffix in {".md", ".py", ".html", ".json", ".yml", ".yaml"}:
-                  raw = path.read_text(encoding="utf-8")
-                  assert "\u2014" not in raw, f"Em-dash found in {path}"
-                  assert "\u2013" not in raw, f"En-dash found in {path}"
+              # Verify click-pinned tooltip and Escape dismissal
+              tooltip_btn = page.locator("article.option-card").nth(0).locator(".heuristic-trigger")
+              tooltip_btn.click()
+              assert tooltip_btn.get_attribute("aria-expanded") == "true"
+              page.keyboard.press("Escape")
+              assert tooltip_btn.get_attribute("aria-expanded") == "false"
 
-          print("ALL SKILL CHECKS PASSED")
+              # Verify modal opens and restores focus to Detail trigger on close
+              detail_btn = page.locator("article.option-card").nth(1).locator("button[data-action='detail']")
+              detail_btn.focus()
+              detail_btn.click()
+              page.wait_for_timeout(120)
+              assert page.eval_on_selector("#detail-dialog", "el => el.open") is True
+              page.keyboard.press("Escape")
+              page.wait_for_timeout(280)
+              assert page.eval_on_selector("#detail-dialog", "el => el.open") is False
+              focused_action = page.evaluate("document.activeElement && document.activeElement.getAttribute('data-action')")
+              assert focused_action == "detail", f"Expected focus restored to detail trigger, got {focused_action!r}"
+
+              # Switch to Step 2 and verify minSelect=1 -> 0 deselection disables Copy Prompt
+              page.locator(".step-tab").nth(1).click()
+              page.wait_for_timeout(340)
+              for idx in range(page.locator("article.option-card[data-selected='true']").count()):
+                  page.locator("article.option-card[data-selected='true'] button[data-action='select']").first.click()
+              assert page.locator("#btn-copy").is_disabled()
+
+              # Mobile 390x844 overflow check
+              page.set_viewport_size({"width": 390, "height": 844})
+              page.wait_for_timeout(150)
+              overflow = page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+              assert overflow, "Horizontal overflow detected at 390x844"
+
+              assert not errors, f"Runtime console/page errors: {errors}"
+              browser.close()
+              print("HEADLESS CHROMIUM E2E PASSED")
           PY
