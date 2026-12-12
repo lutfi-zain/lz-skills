@@ -34,7 +34,17 @@ Build user interfaces that eliminate unnecessary re-renders, protect layout stab
 - **Actionable 3-Signal Validation:** Present inline errors using border accent + explicit icon + plain instructions explaining how to fix the field rather than relying on color alone or generic alert popups.
 - **Honest Loading, Empty & Error States:** Explain why a list is empty with one primary creation button, name what failed alongside a retry action, and never leave bare blank containers.
 
-## 5. Mobile & Touch Floor (`390x844` Baseline)
+## 5. Telemetry Attribute Contract (`data-track`)
+
+Product telemetry is a property of the component, set when the component is written. Patching it in after the UI is "done" is a defect generator: half the actions end up unnamed, renamed in one screen but not another, or wrapped in a button that loses the attribute on refactor.
+
+- **Every action surface ships with `data-track`.** Any element that starts a funnel action (create, submit, publish, send, share, open public link) carries `data-track="<objek-aksi>"` from the first commit of that component. The name comes from the Pillar 07 convention (`invoice-create`, `invoice-charge-whatsapp`) and reuses `GLOSSARY.md` nouns.
+- **Declare it where the component is defined, not where it is used.** A `Button` accepts `data-track` as an explicit prop; a feature component passes the event name. Do not derive names from visible label text, because labels change and translate.
+- **One event per user intent.** A submit button does not emit both `invoice-create` and `form-submit`; the wrapper does not duplicate the inner event. Guard against double firing on rapid clicks with the existing submit lock.
+- **Low-cardinality context only.** Optional `data-track-section`, `data-track-role`, or similar attributes carry values from a fixed set. User-entered text, phone numbers, names, and raw identifiers never enter an attribute.
+- **Verify in the browser.** The headless check from Pillar 07 asserts the declared event is present and fires on the key funnel, so a removed or renamed attribute fails CI instead of silently disappearing from the analytics.
+
+## 6. Mobile & Touch Floor (`390x844` Baseline)
 
 - **Hit Target Minimums:** Maintain at least `44x44px` interactive tap targets on touch views (expand compact buttons via negative-inset pseudo-elements without overlapping neighbors).
 - **Anti-Zoom Input Floor:** Set editable form inputs to `>= 16px` font-size in touch/coarse-pointer contexts so mobile Safari never auto-zooms on focus.
@@ -45,4 +55,5 @@ Build user interfaces that eliminate unnecessary re-renders, protect layout stab
 - [ ] Independent data loads run in parallel with `AbortController` cancellation, submit locks/rollbacks, and `401` draft retention.
 - [ ] Keyboard navigation (`Tab`, `Enter`/`Space`, `Escape`), visible `:focus-visible` rings, modal focus restoration, and non-hover touch triggers work end to end.
 - [ ] All transitions run under `prefers-reduced-motion` parity without layout-thrashing properties, and skeletons match container dimensions.
+- [ ] Every funnel action component carries `data-track="<objek-aksi>"` with no PII in attributes, and the headless check asserts the key events fire.
 - [ ] Rendered views pass desktop (`1440x900`) and mobile (`390x844`, `>= 44px` tap targets, `>= 16px` inputs, `scrollWidth <= innerWidth`) checks with zero console errors.

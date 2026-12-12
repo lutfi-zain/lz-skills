@@ -9,6 +9,12 @@ Embed application security controls during architecture and schema setup rather 
   1. Never let the application connection pool authenticate as table owner, superuser, or a role with `BYPASSRLS`.
   2. With transaction pooling (such as PgBouncer), always bind tenant identity per request inside a transaction using `SET LOCAL app.organization_id = ...` instead of session-level `SET` that can bleed across pooled clients.
   3. Wrap reads inside policies with `NULLIF(current_setting('app.organization_id', true), '')::uuid` so unset variables fail closed instead of throwing cast exceptions or matching blank strings.
+- **Tenant Isolation Without RLS (D1, SQLite, Turso):** When the engine has no row-level security, the guarantee moves to exactly one seam and is enforced by tests, not by discipline. Do not delete or weaken the PostgreSQL path above; treat this as its required equivalent.
+  1. **Single query-builder seam.** Every tenant-scoped read, insert, update, and delete goes through one module that receives the verified tenant context from auth middleware and injects `tenant_id` itself. Route handlers and page loaders never call the database binding (`env.DB.prepare`, `D1Database.batch`, or a raw driver) and never contain SQL literals; a lint rule or review gate rejects both.
+  2. **`tenant_id` is mandatory at the schema level.** Every tenant-owned table declares `tenant_id ... NOT NULL` with an index and a foreign key to the tenant table, and tenant-scoped uniqueness uses `UNIQUE (tenant_id, natural_key)`.
+  3. **Fail closed on missing context.** The seam throws when the tenant context is absent rather than executing an unscoped query, the same intent as `NULLIF(current_setting(...))` on PostgreSQL.
+  4. **Cross-tenant negative tests per table.** A test with two tenant fixtures asserts that tenant A cannot read, update, or delete tenant B's row through any public function, returning empty, `403`, or `404`.
+  5. **D1 specifics.** Use `batch()` for dependent multi-row writes so an order, ledger entry, and balance change commit or roll back together. D1 is a single Durable Object per database with query-duration-bound throughput, so per-tenant databases are a valid isolation and scaling choice; when read replication is enabled, use Sessions bookmarks so reads stay sequentially consistent.
 - **Restricted Public Capability Links:** When public read-only links exist without login (for example `/i/:public_token`), generate tokens with `>= 24-32` characters (`>= 128` bits cryptographic entropy via CSPRNG). Expose public lookups exclusively via scoped server functions/RPCs returning curated fields only, never by granting `anon` direct table `SELECT`.
 - **Verify Role Gates Server-Side:** UI hiding never secures actions. Enforce authentication and role checks inside middleware and handlers, including form actions, file uploads, exports, and webhooks.
 
@@ -33,13 +39,13 @@ Embed application security controls during architecture and schema setup rather 
 ## 4. Secrets, Logging Hygiene & Edge Limits
 
 - **Secrets Outside Git & Bundles:** Keep keys, tokens, and DSNs in environment variables excluded from client bundles and committed code. Ship `.env.example` documenting placeholder variable names only, and validate required env keys at server startup.
-- **PII Redaction in Logs:** Mask emails (`m***@domain.com`), tokens, passwords, and payment secrets before passing payloads to structured loggers. Never dump raw `req.headers` (Authorization/Cookie) or full `req.body` blindly in error handlers.
+- **PII Redaction in Logs:** Mask emails (`m***@domain.com`), tokens, passwords, and payment secrets before passing payloads to structured loggers or OTel span attributes. Never dump raw `req.headers` (Authorization/Cookie) or full `req.body` blindly in error handlers. Product analytics follow the stricter allowlist in Pillar 07: no phone numbers, full names, or addresses.
 - **Rate Limiting & Edge Guardrails:** Throttle authentication attempts, password resets, and high-entropy public token routes (`HTTP 429` + `Retry-After`) at API middleware or edge proxy layers.
 - **Subresource Hygiene:** Enforce `HTTPS` across all asset loads (zero mixed content), add `rel="noopener noreferrer"` on external `target="_blank"` anchors, and pin any external CDN dependency scripts with Subresource Integrity (`integrity="..."`).
 
 ## Completion Criteria
 
-- [ ] Every authenticated query enforces owner/tenant scoping, PostgreSQL runtime roles lack `BYPASSRLS`, and RLS policies use transaction-local `SET LOCAL` + `NULLIF(...)`.
+- [ ] Every authenticated query enforces owner/tenant scoping. On PostgreSQL, runtime roles lack `BYPASSRLS` and RLS policies use transaction-local `SET LOCAL` + `NULLIF(...)`. On D1/SQLite/Turso, all queries pass through the single tenant-scoped seam, `tenant_id NOT NULL` is enforced in schema, route handlers hold no SQL, and cross-tenant negative tests pass per table.
 - [ ] Passwords use `Argon2id`, cookies set `HttpOnly`/`Secure`/`SameSite`, CSRF/CORS/CSP headers are verified, file uploads inspect magic bytes, and webhook HMAC + timestamp replay checks are wired.
 - [ ] Outbound user URL fetchers pin resolved IPv4/IPv6 addresses with private ranges blocked and auto-redirects disabled.
 - [ ] Logs redact PII/auth headers, `.env.example` holds placeholder names only, and auth/public capability endpoints enforce rate limits.

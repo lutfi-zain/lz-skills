@@ -33,6 +33,7 @@ scripts/
 
 ```bash
 # Run Python unit test suites for all skills
+# (includes test_skill_packaging.py: frontmatter version, per-pillar research matrix, dash hygiene)
 python3 -m unittest discover -s skills/lz-software-factory-lite/scripts -p "test_*.py" -v
 python3 -m unittest discover -s skills/lz-factory-prototype/scripts -p "test_*.py" -v
 

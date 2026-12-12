@@ -4,7 +4,7 @@
 
 **Non-Linear 8-Pillar Greenfield Planning, Architecture, and Verification Skill**
 
-[![Agent Skill Spec](https://img.shields.io/badge/Agent_Skill-v1.0.0-09090B?style=for-the-badge)](https://agentskills.io/specification)
+[![Agent Skill Spec](https://img.shields.io/badge/Agent_Skill-v1.1.0-09090B?style=for-the-badge)](https://agentskills.io/specification)
 [![Validate CI](https://img.shields.io/github/actions/workflow/status/lutfi-zain/lz-skills/validate.yml?branch=main&style=for-the-badge&logo=githubactions&label=CI)](https://github.com/lutfi-zain/lz-skills/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-F2F4F6?style=for-the-badge)](https://github.com/lutfi-zain/lz-skills/blob/main/LICENSE)
 [![Zero Server CLI](https://img.shields.io/badge/Decision_Board-Zero_Server-EB5A36?style=for-the-badge)](#interactive-decision-board)
@@ -29,14 +29,16 @@ The workflow is non-linear. If you already chose Next.js and PostgreSQL, the ope
 ```mermaid
 flowchart LR
     G["0. Gap Scan"] --> I["1. Frontier Interview"]
-    I --> R["2. Live Docs Check"]
+    I --> R["2. Per-Pillar Research & Specialist Gate"]
     R --> D["3. file:// Decision Board"]
     D --> C["4. Contract Docs & ADRs"]
-    C --> B["5. Vertical-Slice Build & Ops"]
+    C --> P["4.5. Prototype & OpenSpec Handoff"]
+    P --> B["5. Vertical-Slice Build & Ops"]
 
     style G fill:#09090B,stroke:#F2F4F6,color:#F2F4F6
     style D fill:#141517,stroke:#EB5A36,color:#F2F4F6
     style B fill:#1C1D21,stroke:#F2F4F6,color:#F2F4F6
+    style P fill:#141517,stroke:#EB5A36,color:#F2F4F6
 ```
 
 ## File Layout
@@ -58,13 +60,14 @@ lz-software-factory-lite/
 │   ├── 04-backend-resilience-and-seams.md       # Deep modules, outbox, retries, DTOs, body caps
 │   ├── 05-frontend-craft-and-state.md           # Waterfalls, abort/lock, motion, 390px touch floor
 │   ├── 06-security-isolation-and-appsec.md      # Auth/CSP/CORS, IDOR/RLS, SSRF IP pinning, uploads
-│   ├── 07-observability-testing-and-cicd.md     # Telemetry separation, seam TDD, Playwright & CI
-│   ├── 08-deploy-ops-and-living-docs.md         # TLS reverse proxy, SIGTERM drain, rollbacks, AGENTS.md
+│   ├── 07-observability-testing-and-cicd.md     # 3-stream OTel observability, funnels, seam TDD, CI
+│   ├── 08-deploy-ops-and-living-docs.md         # VPS/Docker and Cloudflare Workers tracks, rollback
 │   ├── decision-board-contract.md               # Authoring guide for multi-step JSON boards
-│   └── research-and-comparisons.md              # Live documentation verification rules
+│   └── research-and-comparisons.md              # Per-pillar research matrix, docs verification rules
 └── scripts/
     ├── validate_decision_json.py                # CLI validator and static HTML assembler
-    └── test_validate_decision_json.py           # Automated unittest suite
+    ├── test_validate_decision_json.py           # Decision Board CLI unittest suite
+    └── test_skill_packaging.py                  # Version, research matrix, and dash hygiene tests
 ```
 
 ## Pillar Reference Map
@@ -72,13 +75,13 @@ lz-software-factory-lite/
 | Pillar | Primary Artifact | Key Invariants Enforced |
 |---|---|---|
 | **01. PRD & Information Architecture** | `docs/PRD.md`, `docs/IA.md`, `GLOSSARY.md` | Hard MVP vs Phase 2 cut line, Sitemap separated from Navigation, canonical domain terms |
-| **02. Design System & UI Craft** | `DESIGN.md` | OKLCH contrast tokens, 5-step type scale, tabular numerals, `whenNotToUse`, `forced-colors` |
-| **03. System Architecture, Data Model & UML** | `docs/ARCHITECTURE.md`, `docs/adr/` | Integer/numeric currency, explicit FK indexes, `lock_timeout`, 5 UML diagrams |
+| **02. Design System & UI Craft** | `DESIGN.md` | Derived from a verified UI reference, OKLCH contrast tokens, 5-step type scale, tabular numerals, `whenNotToUse`, `forced-colors` |
+| **03. System Architecture, Data Model & UML** | `docs/ARCHITECTURE.md`, `docs/adr/` | Integer/numeric currency, explicit FK indexes, `lock_timeout`, tenant isolation for PostgreSQL RLS and D1/SQLite, 5 UML diagrams |
 | **04. Backend Resilience & Seams** | Backend domain & API modules | Zero HTTP calls inside DB transactions, outbox, scoped idempotency, request size caps |
-| **05. Frontend Craft & State Integrity** | Responsive views & form flows | `Promise.all` + `AbortController`, submit locks, `>400ms` skeletons, `>=44px` / `>=16px` mobile |
-| **06. Security, Tenant Isolation & AppSec** | Auth middleware, RLS SQL, `.env.example` | `Argon2id`/CSRF/CSP/CORS, tenant scoping + `FORCE RLS`, SSRF IP pinning, masked log PII |
-| **07. Observability, Testing & CI/CD** | JSON logger, tests, `.github/workflows/` | Sanitized `traceId`, separated funnel events, seam TDD + RLS tests, browser checks |
-| **08. Infrastructure, Deployment & Living Docs** | `docs/DEPLOYMENT.md`, `AGENTS.md` | Pinned TLS proxy, `SIGTERM` drain, Expand-Contract rollouts, backup restore drills |
+| **05. Frontend Craft & State Integrity** | Responsive views & form flows | `Promise.all` + `AbortController`, submit locks, `>400ms` skeletons, `>=44px` / `>=16px` mobile, `data-track` at component creation |
+| **06. Security, Tenant Isolation & AppSec** | Auth middleware, RLS SQL or tenant query seam, `.env.example` | `Argon2id`/CSRF/CSP/CORS, `FORCE RLS` or D1/SQLite seam parity, SSRF IP pinning, masked log PII |
+| **07. Observability, Testing & CI/CD** | OTel traces and logs, error reporter, analytics, tests, `.github/workflows/` | Three OTel-native streams with `traceparent` correlation, private source maps, `objek-aksi` funnels with PII rules, stack decision matrix, seam TDD, observability smoke test |
+| **08. Infrastructure, Deployment & Living Docs** | `docs/DEPLOYMENT.md`, `AGENTS.md` | VPS/Docker track with `SIGTERM` drain, Cloudflare Workers/Pages track with `wrangler.jsonc`, `wrangler rollback`, expand-contract rollouts, backup restore drills |
 
 ## Interactive Decision Board
 
@@ -121,6 +124,10 @@ python3 -m unittest discover -s skills/lz-software-factory-lite/scripts -p "test
 | [Michael Nygard, Release It!](https://pragprog.com/titles/mnee2/release-it-second-edition/) | Backend stability | Explicit network timeouts, jittered retries, separating DB locks from HTTP I/O |
 | [OWASP ASVS v4.0](https://owasp.org/www-project-application-security-verification-standard/) | AppSec baseline | Auth/CSRF/CSP, IDOR & RLS isolation, SSRF IP pinning, PII log redaction |
 | [WCAG 2.1 Guidelines](https://www.w3.org/TR/WCAG21/) | UI accessibility | Contrast ratios (`4.5:1` / `3:1`), keyboard operability, touch target sizing |
+| [OpenTelemetry Semantic Conventions](https://opentelemetry.io/docs/specs/semconv/) | Observability | Stable attribute names for HTTP, service, error, exception, and GenAI spans |
+| [W3C Trace Context](https://www.w3.org/TR/trace-context/) | Distributed tracing | `traceparent` and `tracestate` propagation between frontend and backend |
+| [Cloudflare Workers observability](https://developers.cloudflare.com/workers/observability/) | Edge runtime | Workers Logs, Workers Traces, OTLP export, source maps |
+| [Cloudflare D1 limits](https://developers.cloudflare.com/d1/platform/limits/) | Edge database | Storage, statement, parameter, and throughput limits that shape schema design |
 
 ## License
 

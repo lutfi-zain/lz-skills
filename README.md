@@ -53,7 +53,7 @@ npx skills add lutfi-zain/lz-skills --skill lz-factory-prototype
 
 | Skill | Purpose | Entry | Reference Docs |
 |---|---|---|---|
-| [**lz-software-factory-lite**](./skills/lz-software-factory-lite/README.md) | 8-pillar greenfield planner and build guide with non-linear entry, live docs lookup, standalone `file://` Decision Boards, schema validator, and ADRs | `/lz-software-factory-lite` | [SKILL.md](./skills/lz-software-factory-lite/SKILL.md) |
+| [**lz-software-factory-lite**](./skills/lz-software-factory-lite/README.md) | 8-pillar greenfield planner and build guide with non-linear entry, a per-pillar research and specialist gate, OTel-native observability selection, standalone `file://` Decision Boards, schema validator, Cloudflare edge track, and ADRs | `/lz-software-factory-lite` | [SKILL.md](./skills/lz-software-factory-lite/SKILL.md) |
 | [**lz-factory-prototype**](./skills/lz-factory-prototype/README.md) | Greenfield product discovery and brownfield workflow redesign, user interviews, route reconciliation and a playable offline board or connected design canvas | `/lz-factory-prototype` | [SKILL.md](./skills/lz-factory-prototype/SKILL.md) |
 
 ## How lz-software-factory-lite Works
@@ -64,28 +64,32 @@ Most builders already know part of their stack before opening a repository. Rath
 flowchart TD
     START(["/lz-software-factory-lite"]) --> SCAN["Step 0: Scan Workspace & Build 8-Pillar Gap Matrix"]
     SCAN --> INTERVIEW["Step 1: Frontier Clarification Interview"]
-    INTERVIEW --> DOCS["Step 2: Live Official Docs Verification"]
+    INTERVIEW --> DOCS["Step 2: Per-Pillar Research & Specialist Gate"]
     DOCS --> BOARD["Step 3: Validate JSON & Open file:// Decision Board"]
     BOARD --> ADR["Step 4: Contract Docs & Conditional ADRs"]
-    ADR --> SLICE["Step 5: Vertical-Slice Build, Hardening & Living Docs"]
+    ADR --> HANDOFF["Step 4.5: Prototype Validation & OpenSpec Handoff"]
+    HANDOFF --> SLICE["Step 5: Vertical-Slice Build, Hardening & Living Docs"]
 
     style START fill:#09090B,stroke:#EB5A36,color:#F2F4F6
     style BOARD fill:#141517,stroke:#EB5A36,color:#F2F4F6
     style SLICE fill:#1C1D21,stroke:#F2F4F6,color:#F2F4F6
+    style HANDOFF fill:#141517,stroke:#EB5A36,color:#F2F4F6
 ```
+
+Step 2 runs every time a pillar activates, not once at the start: each pillar records a research log in `.factory/research/<pillar>.md` with verified official URLs, check dates, and the specialist skill or MCP it used. When a UI flow is unproven, Step 4.5 sends the contract documents through `lz-factory-prototype` and then `openspec-propose`, carrying `scope.json` Non-Goals into `proposal.md` before Step 5 begins.
 
 Each pillar tracks a dedicated contract artifact and engineering standard:
 
 | Pillar | What gets decided and built | Main outputs |
 |---|---|---|
 | `01` PRD & Information Architecture | Primary problem, roles, MVP cut line, entities, routes, visible navigation | `docs/PRD.md`, `docs/IA.md`, `GLOSSARY.md` |
-| `02` Design System & UI Craft | OKLCH contrast tokens, 5-step type scale, tabular numerals, component boundaries | `DESIGN.md` |
-| `03` System Architecture, Data Model & UML | System topology, PostgreSQL DDL, explicit FK indexes, 5 UML views, ADRs | `docs/ARCHITECTURE.md`, `docs/adr/` |
+| `02` Design System & UI Craft | `DESIGN.md` derived from a verified reference, OKLCH contrast tokens, 5-step type scale, tabular numerals, component boundaries | `DESIGN.md` |
+| `03` System Architecture, Data Model & UML | System topology, PostgreSQL or D1/SQLite DDL, explicit FK indexes, tenant isolation parity, 5 UML views, ADRs | `docs/ARCHITECTURE.md`, `docs/adr/` |
 | `04` Backend Resilience & Seams | Deep module seams, transactional outbox, atomic counters, client deadlines | Domain services and DTO boundaries |
-| `05` Frontend Craft & State Integrity | Parallel loaders, `AbortController` guards, submit locks, reduced motion, `390px` floor | Accessible routes and form states |
-| `06` Security, Tenant Isolation & AppSec | `Argon2id` auth, CSP/CORS, `FORCE RLS`, SSRF IP pinning, masked logs | Auth middleware, RLS SQL, `.env.example` |
-| `07` Observability, Testing & CI/CD | Regex-sanitized `traceId` logs, funnel telemetry, seam TDD, Playwright + CI checks | Logger, test suite, `.github/workflows/` |
-| `08` Infrastructure, Deployment & Living Docs | HTTPS reverse proxy, `SIGTERM` drain, expand-contract rollouts, `AGENTS.md` | `docs/DEPLOYMENT.md`, `AGENTS.md` |
+| `05` Frontend Craft & State Integrity | Parallel loaders, `AbortController` guards, submit locks, reduced motion, `data-track` contract, `390px` floor | Accessible routes and form states |
+| `06` Security, Tenant Isolation & AppSec | `Argon2id` auth, CSP/CORS, `FORCE RLS` or D1/SQLite tenant seam, SSRF IP pinning, masked logs | Auth middleware, RLS SQL or tenant query seam, `.env.example` |
+| `07` Observability, Testing & CI/CD | OTel traces with W3C `traceparent`, frontend errors with private source maps, `objek-aksi` funnels, stack decision matrix, seam TDD, Playwright + CI checks | OTel setup, error reporter, analytics, test suite, `.github/workflows/` |
+| `08` Infrastructure, Deployment & Living Docs | HTTPS reverse proxy with `SIGTERM` drain on VPS, or Cloudflare Workers/Pages with `wrangler.jsonc` and `wrangler rollback`, expand-contract rollouts, `AGENTS.md` | `docs/DEPLOYMENT.md`, `AGENTS.md` |
 
 ## How lz-factory-prototype Works
 
