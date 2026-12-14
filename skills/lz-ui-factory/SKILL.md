@@ -1,15 +1,16 @@
 ---
 name: lz-ui-factory
 description: >
-  Production frontend design engineering (UI/motion craft, brownfield audits and redesigns,
-  choreography, accessible primitives) and greenfield or brownfield product discovery through
-  a clickable full-app prototype. Use for /lz-ui-factory, "design engineering",
-  "review UI diff", "audit motion", "bikin prototype", "brainstorm produk",
-  "interview saya dulu", "petakan semua halaman", "prototype aplikasi existing",
-  "from PRD to clickable flows", or "prototype with FigCraft, Figma or Doop". Covers UI
-  primitive selection, optical typography, OKLCH and translucent surfaces, fluid gestures,
-  Scout/Subtract/Audit motion ops, variant mixing, rendered DOM audits, and OpenSpec
-  handoff. Not for backend logic, infrastructure, or deployment.
+  Production frontend design engineering (UI/motion craft, unslop and de-slop passes,
+  brownfield audits, 9-lane prod prep, Expo/Apple motion, choreography, accessible
+  primitives, CLS/stress testing) and greenfield or brownfield product discovery through
+  a clickable full-app prototype. Use for /lz-ui-factory, "design engineering", "unslop",
+  "de-slop", "review UI diff", "audit motion", "prep for prod", "fix layout shift",
+  "bikin prototype", "brainstorm produk", "interview saya dulu", "petakan semua halaman",
+  "prototype aplikasi existing", "from PRD to clickable flows", or "prototype with FigCraft,
+  Figma or Doop". Covers OKLCH ramps, optical typography, iconography, Sonner/Radix/Base UI,
+  Scout/Subtract/Audit motion ops, variant mixing, rendered DOM audits, taste extraction,
+  and OpenSpec handoff. Not for backend logic, infrastructure, or deployment.
 license: MIT
 ---
 
@@ -33,11 +34,13 @@ Route each request to the matching deliverable mode without forcing unnecessary 
 
 ### Granular On-Demand Deliverables (stop at the requested outcome without forcing a full canvas board)
 
-- **UI & motion diff review:** ranked findings (`Blockers / Should fix / Nits`) or motion table (`Before | After | Why`) + tiered `Block`/`Approve` verdict ([evaluation.md](./references/evaluation.md)).
-- **Codebase motion operations:** read-only *Scout* table (5 to 7 opportunities + rejected candidates), *Subtract* pruning edits (with 6 removal-hazard checks + kept table), or 8-category *Audit* with self-contained `plans/NNN-short-slug.md` and `plans/README.md` ([evaluation.md](./references/evaluation.md)).
-- **Production UI, component & motion engineering:** production code using installed primitives (`package.json`), optical typography, OKLCH/translucent surfaces, hover/touch intent guards, choreography/springs/Reanimated 4 worklets, or 7-step dropped-frame (`60fps`/`120Hz`) and CLS fixes ([controls.md](./references/controls.md), [visual-system.md](./references/visual-system.md), [motion.md](./references/motion.md)).
-- **Variant comparison & parameter tuning aid:** isolated side-by-side variants (`0 ms` switcher) or live parameter tuning panel (undecided numeric sliders, named curve selector, `1x`/`0.5x`/`0.25x` speed dividers) + versioned JSON config ([exploration.md](./references/exploration.md)).
-- **Discovery interview, usability script, or vocabulary contract:** 1-question-per-turn interview + `brief.md` ([discovery.md](./references/discovery.md)), or `**Term** - Definition` + close alternates + `Given / When / On / Verify` contract ([communication.md](./references/communication.md)).
+- **Unslop design & writing passes:** run the squint test, two-round subtract-first walk, 7-layer visual sweep, 4-layer copy sweep, and voice POV rules ([unslop.md](./references/unslop.md)).
+- **UI/motion diff review & 9-lane prod prep:** ranked findings (`Blockers / Should fix / Nits`), 10-dimension UI review (`Before | After | Why` + 3-tier lead verdict) ([evaluation.md](./references/evaluation.md)), or 9-lane production readiness sweep ([prod-prep-lanes.md](./references/prod-prep-lanes.md)).
+- **Codebase motion operations & Expo/Apple motion:** read-only *Scout* (5 to 7 opportunities + rejected candidates), *Subtract* pruning (6 removal-hazard checks), or 8-category *Audit* emitting `plans/NNN-short-slug.md` ([animation-audit-and-plans.md](./references/animation-audit-and-plans.md)), plus web/gestures/interruption/LoAF recipes ([motion-recipes.md](./references/motion-recipes.md)) and Expo Reanimated 4 / Apple fluid physics ([expo-and-apple-motion.md](./references/expo-and-apple-motion.md)).
+- **Production UI, color, icons, typography & components:** installed primitives and Sonner API ([components-and-sonner.md](./references/components-and-sonner.md)), dragging/hover/menu/press state machines and mobile native rules ([interaction-and-mobile.md](./references/interaction-and-mobile.md)), optical typography and 26 icon/illustration rules ([icons-and-typography.md](./references/icons-and-typography.md)), OKLCH ramps, APCA contrast, surfaces, and polish ([color-and-polish.md](./references/color-and-polish.md)), plus core [controls.md](./references/controls.md), [visual-system.md](./references/visual-system.md), and [motion.md](./references/motion.md).
+- **Stress testing & layout-shift diagnostics:** 77 worst-case data payloads and 59-row CLS catalog ([break-and-cls-catalogs.md](./references/break-and-cls-catalogs.md)) with automated measurement via [shifts.cjs](./scripts/shifts.cjs).
+- **Variant comparison, creative labs & video walkthroughs:** isolated variants (`0 ms` switcher), floating picker/DialKit/Leva harnesses, routing matrices, and deterministic video packaging ([prototype-and-lab-harnesses.md](./references/prototype-and-lab-harnesses.md)) using [render.cjs](./scripts/render.cjs), [lib.cjs](./scripts/lib.cjs), [reel.cjs](./scripts/reel.cjs), [click.cjs](./scripts/click.cjs), [touch-cursor.py](./scripts/touch-cursor.py), [explainer.html](./assets/explainer.html), [cursor-arrow.png](./assets/cursor-arrow.png), and [cursor-hand.png](./assets/cursor-hand.png).
+- **Discovery grill, vocabulary lookup & taste/skill craft:** 1-question-per-turn interview + `brief.md` ([discovery.md](./references/discovery.md)), 336-term reverse-lookup dictionary ([vocabulary.md](./references/vocabulary.md)), copy/walkthrough contract ([communication.md](./references/communication.md)), and taste extraction or corpus-to-skill authoring ([taste-and-skill-craft.md](./references/taste-and-skill-craft.md)).
 
 ### Full-App Prototype & `lz-software-factory-lite` Integrated Deliverables
 

@@ -2,6 +2,8 @@
 
 Describe one change in task terms before choosing an effect. For example, a dispatcher pulls up a stop sheet while keeping the selected route visible, and the sheet edge signals where to drag it back. Animating every address delays reading without explaining anything. In a static canvas, connect resting states and annotate trigger, intermediate behavior, cancellation and reduced-motion treatment. Reserve performance claims for a running prototype on target hardware.
 
+For copy-ready code recipes, see [./motion-recipes.md](./motion-recipes.md); for Expo Reanimated 4 and Apple fluid motion, see [./expo-and-apple-motion.md](./expo-and-apple-motion.md); for codebase audits, opportunity scouting, subtraction, and diff reviews, see [./animation-audit-and-plans.md](./animation-audit-and-plans.md).
+
 ## 1. Decide whether and how a single element moves
 
 Answer these questions in order before writing animation code: frequency gate, purpose, tool, easing curve, duration and asymmetry, physicality and origin, accessibility.
@@ -31,7 +33,7 @@ Always put transitions on the base selector rather than `:hover` alone, and name
 
 ### Choose easing before tuning duration
 
-Never use `ease-in` on UI: it starts slowly during the exact first frames the user is watching and makes equal durations feel sluggish. Treat built-in named `ease-out` and `ease-in-out` as categories rather than final values; built-in curves have weak acceleration and leave UI feeling flat. Keep built-in `ease` only for gentle hover, color, background or opacity shifts, and `linear` only for constant motion (spinners, marquees, timers, hold-to-confirm fills, steady 3D rotation).
+Never use `ease-in` on entries or general UI transitions: it starts slowly during the exact first frames the user is watching and makes equal durations feel sluggish. Allow `ease-in` ONLY on short (`<= 150 ms`) subtle exits paired with `ease-out` enters. Treat built-in named `ease-out` and `ease-in-out` as categories rather than final values; built-in curves have weak acceleration and leave UI feeling flat. Keep built-in `ease` only for gentle hover, color, background or opacity shifts, and `linear` only for constant motion (spinners, marquees, timers, hold-to-confirm fills, steady 3D rotation).
 
 ```css
 --ease-out-quad:      cubic-bezier(0.25, 0.46, 0.45, 0.94);   /* button press feedback */
@@ -109,7 +111,7 @@ Commit logical state at activation, cancel obsolete completion handlers, start r
 Target `60fps` (`16.7 ms` per frame) and `120Hz` mobile displays (`8 ms` per frame) across two axes:
 
 1. **Composite-only properties:** default to `transform` and `opacity` (plus `clip-path` and small `filter` where cross-browser verified). Swap `width`/`height`/`padding` for `scale()`, `margin`/`top`/`left` for percentage `translate()`, `box-shadow` for `filter: drop-shadow(...)`, and `border-radius` for `clip-path: inset(0 round ...)`. Only childless `position: absolute` indicators (such as a measured tab pill) may safely animate `width`.
-2. **Off the main thread:** `requestAnimationFrame` drivers (including `motion/react` `x`/`y`/`scale`/`rotate` shorthands, `layout`, and `onUpdate`) compete with navigation, hydration and data fetching on the JS main thread. Use CSS, WAAPI, or `motion/react`'s full `transform: "translateX(...)"` string whenever motion overlaps heavy work.
+2. **Off the main thread:** `requestAnimationFrame` drivers compete with navigation, hydration and data fetching on the JS main thread. `motion/react` v14.2+ hardware-accelerates `x`/`y`/`scale`/`rotate` on HTML elements via WAAPI unless a WAAPI-breaking prop is present (`layout`, `layoutId`, `onUpdate`, `transformTemplate`, `repeatDelay`, `repeatType: "mirror"`, `damping: 0`, `inertia`, or `useTransform`, which fall back to main-thread `requestAnimationFrame`; older `framer-motion` versions only accelerated the full `transform` string). Use CSS, WAAPI, or a clean WAAPI-eligible `transform` string whenever motion overlaps heavy work.
 3. **Avoid hidden bottlenecks:** never update an inherited CSS variable on a parent container per drag frame (recalculates styles across all descendants past ~20 items); write `style.transform` directly on the moving node. Keep animated `blur()` `<= 20px` (`2 to 5px` for crossfades). Add `will-change: transform` (or SVG `contain: layout style paint` + `translateZ(0)` on `[data-animate]`) **only after** measuring dropped frames or a 1px CPU/GPU handoff shift.
 
 ### Inspect timelines and honor reduced motion

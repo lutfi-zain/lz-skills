@@ -2,6 +2,8 @@
 
 Choose the deliverable by audience. A participant needs a task they can attempt without coaching. A product owner needs the choice and its consequences. An implementer needs an observable contract. If the question asks only for a term, return the exact term and a one-line definition (`**Term** - Definition`), followed by 1 to 2 close alternates with a one-line contrast, and stop there without unrequested code or build steps.
 
+See [./vocabulary.md](./vocabulary.md) for the full design, engineering, and animation reverse-lookup glossary, and [./unslop.md](./unslop.md) for prose and copy anti-slop rules.
+
 ## Translate a description into a testable term
 
 Identify the object, trigger, visible change and timing. Read the user's description for visual or physical sensation rather than keywords alone. Check the project's glossary, component names and existing usage. For a proposed term, test its defining condition against the example. For a vague description, rank candidates by the behavior they explain and contrast near-synonyms explicitly. Ask one discriminating question only when the distinction changes the decision. Avoid diagnosing a mechanism from a screenshot.

@@ -41,20 +41,89 @@ Let names wrap before hiding useful information. Supply an accessible way to exp
 4. **Show boundaries deliberately.** Pick one depth cue per surface rather than stacking border, shadow and gradient together. Use hairlines (`0.5px` at `2dppx`, `1px` otherwise) for layout separation such as row dividers and input edges, and a layered translucent shadow stack for elevated cards, menus and dialogs (collapsing light-mode shadows down to a `1px` low-opacity white ring in dark mode). For closely nested concentric corners within `24px`, compute `inner = max(0, outer radius - padding)`. Inspect edges at actual pixel density. Give photos and previews a `1px` inset outline (`outline-offset: -1px`) using pure black at `10%` in light mode and pure white at `10%` in dark mode, never tinted neutrals. If a decorative gradient bands, add eased intermediate stops; use `mask-image` rather than background-matched gradient overlays, and keep fades off readable scroll lists.
 5. **Use translucent materials with hierarchy and environmental fallbacks.** Where content scrolls beneath floating navbars, toolbars or sheets, use translucent chrome (`backdrop-filter: blur(20px) saturate(180%)` with a semi-transparent surface and bright `1px` top highlight edge). Encode hierarchy through material weight: darker, heavier translucency for structural sidebars and lighter translucency for floating interactive controls; never stack one light translucent layer directly on top of another. Scale blur strength and shadow depth to surface size and background complexity. Pair modal tasks with a dimming scrim that pushes background layers back, and keep parallel non-blocking panels scrim-free with translucency and offset. Keep text legible over translucent layers via vibrancy (higher contrast, slightly heavier weight, slight positive tracking, with accent color placed on solid layers rather than translucent foreground text). Replace hard `1px` header dividers with soft scroll-edge masks only where floating chrome overlaps scrolling content, and materialize glass panels by animating blur radius and scale together on enter and exit. Always support `prefers-reduced-transparency: reduce` (solid or near-solid opacity with `backdrop-filter: none`) and `prefers-contrast: more` (near-solid backgrounds with high-contrast borders).
 
+For deeper prescriptive rules, see `./unslop.md` (de-slop pass), `./icons-and-typography.md` (iconography and type), and `./color-and-polish.md` (OKLCH, surfaces, and UI polish).
+
 ## Make reusable decisions enforceable
 
-For each shared component, record its purpose, a working use, supported states and sizes, permitted caller changes and any measurable limits. For recurring misuse, describe the consequence and replacement. Example: the route link needs navigation semantics so dispatchers can open another route separately; use the action control for reassignment. Prefer a supported variant or surrounding layout to an internal style override.
+Establish and enforce a design system in four gated parts, in strict order. Never start a later part before the earlier one is complete; the agent counts and proposes, while the user approves every merge, role name, and `whenNotToUse` / `Avoid` rule.
 
-For authorized setup, use the stack's types, lint rules or validation facilities. Read contracts and tokens directly. Detect unknown roles, hardcoded substitutes, unsupported overrides, duplicated controls and stale generated output. Diagnostics should locate the violation and suggest a valid correction. Use an edit-time check where available and the same policy in continuous integration. Track approved legacy findings by stable location, rule, offending expression and count. Reject new occurrences, retire resolved ones and never exempt failed checks or generation mismatches. Start new work without exemptions.
+### Setup order (4 gated parts)
 
-For an audit, measure definition coverage, component guidance, override restrictions and actual enforcement separately. Report counts with denominators and source locations. If permitted, probe a prohibited override and a valid control in a disposable copy. Check which diagnostic fired. Give a fresh implementer a fixed task such as adding a driver-availability filter without coaching. Compare detected violations, corrected ones and misses. Mark absent evidence as untested. Prioritize missing definitions before rules that depend on them.
+1. **Part 1 - One source of truth (`DESIGN.md` + `scripts/ds-theme.ts`):**
+   - *Existing product:* Inventory all raw colors, type steps, radii, spacing, shadows, durations, and easings with counts and example locations. Shortlist merges when two values differ by `<= 0.02` in both OKLCH lightness and chroma and `<= 10` degrees in hue (skip the hue check when both chromas are `< 0.02`), or `<= 1px` for sizes and radii. Merge only when they perform the same job.
+   - *New product:* Ask product/audience, 1-2 visual references, accent color, mode (light/dark/both), and density; propose a minimal token set (`surface`, `content`, `border`, `accent`, `danger`, 5 type sizes, 3 radii, 2 shadows, 2 durations) and verify `>= 4.5:1` contrast.
+   - Author `DESIGN.md` under `150` lines of prose with YAML front matter (primitives + per-mode role mappings) and one bullet per role (`Use` line, plus `Avoid` naming `why` and `what to use instead` only for real observed mistakes). Have `scripts/ds-theme.ts` generate the active CSS `@theme` (or JS/TS token module) from `DESIGN.md`. Never use per-component `dark:` overrides.
+
+2. **Part 2 - Components with taste (`<name>.meta.ts`):**
+   - Confirm reusable component folders with the user and record them in `DESIGN.md`.
+   - For each component (most-imported first), write a co-located `<name>.meta.ts` using a shared `ComponentMeta` schema:
+     ```ts
+     export const buttonMeta = {
+       component: "Button",
+       whenNotToUse: [
+         {
+           when: "Navigating to another page",
+           why: "Buttons announce an action; navigation should be a link.",
+           instead: "<Link>",
+         },
+       ],
+       limits: {
+         maxLabelChars: 24,
+         maxPerView: { prop: "variant", value: "primary", max: 1 },
+       },
+       aliases: ["CTA", "action"],
+       replaces: ["button"],
+       example: '<Button variant="primary">Save changes</Button>',
+     } satisfies ComponentMeta;
+     ```
+   - `limits` must be numeric (`maxLabelChars`, `maxPerView`), never prose. Include optional `allowedClasses` and `allowedStyles` when checked by the validator.
+
+3. **Part 3 - Verifiable styles (`@shadcn/lint` or narrowed props):**
+   - Start strict: callers may pass layout classes only (`margin`, `width`, `flex`).
+   - On Tailwind v4 + Node `20.19+` + ESLint `9.30+` or Oxlint `1.80+`, configure `shadcn/no-restyle`, `shadcn/no-raw-colors`, and `shadcn/no-arbitrary-values` (disabled inside the component folder, with `settings.shadcn.note` pointing to `DESIGN.md` and `.meta.ts`). On existing codebases, capture legacy findings in `eslint-suppressions.json` (or `"warn"` in Oxlint for validator gating).
+   - Otherwise, enforce `allowedClasses` and `allowedStyles` in the validator and narrow forwarded `style` props (`Pick<React.CSSProperties, "margin" | "width">`) without dropping `className`.
+
+4. **Part 4 - Validator, baseline, hook, and CI (`scripts/ds-validate.ts`):**
+   - Read tokens and rules directly from `DESIGN.md` and `*.meta.ts` (never hardcode rules in the validator). Flag raw colors (suggesting a role only on exact match or within Part 1 merge threshold), unknown/deprecated tokens, raw HTML elements listed in `replaces` at call sites, broken numeric `limits`, stale generated theme files, and disallowed classes/styles. Print `file:line rule message` with `why` and `instead`.
+   - Record legacy violations in `ds-baseline.json` keyed by `{file, rule, sourceText}` with a count (never by line number). Lower counts automatically on local runs and fail CI on new errors or stale higher counts.
+   - Wire `scripts/ds-validate.ts --hook` into `.claude/settings.json` (`PostToolUse` on `Edit|MultiEdit|Write`, exiting `2` on new errors so the agent fixes them before continuing) and run the full check in CI.
+
+### Auditing an existing design system
+
+Score each of the 4 parts as **Missing**, **Partial** (exists but misses any Solid condition), or **Solid**, and rank fixes bottom-up (lowest non-Solid part first):
+
+- **Evidence counts:** Report exact counts with `file:line` locations (independent token sources, primitive vs role usage, raw values, `dark:` overrides, missing `.meta.ts`, passthrough `className`/`style`).
+- **3-component override probe:** In a disposable `git worktree` (with uncommitted state copied and dependencies installed), edit calls to the 3 most-imported reusable components with a disallowed override (e.g. padding on `Button`, shadow on `Card`). Confirm the policy diagnostic fires and names the fix, then restore before the drift test.
+- **Standardized drift test:** In the clean worktree, run a fresh agent with zero prior context using the prompt: `"Build a settings screen for notification preferences. Use our existing components."` Record caught-and-fixed errors versus escaped drift, attribute each escaped mistake to its root Part gap, and remove the worktree afterward.
 
 ## Inspect the system together
 
-Extend the existing internal gallery or add a dedicated canvas area. Render the real components and resolved styles without gallery-only corrections. If only tokens exist, compose a sample screen using those roles and flag missing components. If there is no formal system, show duplicates as found.
+Build or extend a single `/kitchen-sink` (or existing `/gallery`) route inside the app using its real layout, fonts, and theme provider. Gate it to return `404` in production unless explicitly public.
 
-Display foreground/background pairs with measured contrast, multiline type and figures, nested surfaces, icons at use size and motion samples with explicit playback. Include each component with relevant variants, longest plausible labels, pending, unavailable, invalid and empty states. Let reviewers operate overlays. End with a complete task screen assembled from those parts. Compare gallery coverage with the shared inventory.
+| What exists | What to build |
+| --- | --- |
+| Tokens only, no components | Foundations + one plain-markup screen styled with roles only |
+| Tokens and components | Full 7-section kitchen sink |
+| Product with no defined system | Full 7-section kitchen sink from current code (duplicates shown side by side) |
+| Nothing | Stop and complete Part 1 of setup first |
 
-Inspect each mode at full scale on narrow and wide views. Check optical icon alignment, consistent strokes, keyboard focus, hover where supported and press feedback without reflow. Aim for nonoverlapping touch targets of at least 44 by 44 CSS pixels or the platform equivalent. Reserve image and loading space. Verify saved theme and density on first paint. Check safe areas, native scrolling, overlay order and decorative layers that could intercept input. Honor reduced motion.
+### Rules for the gallery page
 
-Report failures by impact with frame, state, measured evidence and owning definition. Separate taste decisions from defects. After an approved correction, revisit the same comparison and affected screens. Report which combinations you actually inspected.
+- **Import, never copy:** Render the actual reusable components.
+- **Never type a value:** Read displayed hexes, contrast ratios, and sizes from the rendered DOM.
+- **Zero gallery exemptions:** Use only system tokens and receive no lint or validator exemptions.
+- **One file per section, real content:** Never use "Lorem ipsum", "Button", or "Item 1".
+
+### 7 Required Sections
+
+1. **Color, by job:** Text roles over every allowed surface with measured contrast (flagging `< 4.5:1` or `< 3:1` for `>= 24px` / `>= 18.66px` bold), nested surfaces, borders, accent/status fills, and scale strips with unused steps marked.
+2. **Type:** One row per role with rendered family (`document.fonts` verified), size, weight, line-height, wrapped heading/paragraph, and tabular figures.
+3. **Shape:** Equal-size radius samples, nested radii (input in card, card in dialog), and shadows ordered on their target surfaces.
+4. **Motion:** One press-to-play tile per duration/easing pair (never looping; playable under reduced motion).
+5. **Icons:** Complete set at actual use sizes in one grid.
+6. **Components:** Hairline-divided cells covering longest real/maxLabelChars text, error with real message, loading beside idle, disabled beside enabled, empty state, working overlay triggers (never pinned open), and paired adjacent controls (input beside button).
+7. **Together:** One complete real product screen assembled solely from the parts above (flagging missing components as holes).
+
+### Browser verification and fix loop
+
+Inspect screenshots in every mode at `1440px` and `390px` wide (one per section), and interact with controls (hover, focus, press) while re-measuring contrast in interactive states. Check contrast, near-duplicates, side-by-side component alignment, nested radii, primary action hierarchy, dark-mode edges, `390px` horizontal overflow, interactive state shifts, and missing components. Report at most 10 issues worst-first (`| Problem | Where you see it | Fix in the system |`), then fix `DESIGN.md` or the component source (never the gallery page) and re-verify.

@@ -40,20 +40,39 @@ When asked to review a UI diff, generated screen or component, inspect the entir
 
 1. **Interaction correctness:** mouse, keyboard and touch behavior, hover intent delays, drag thresholds, release velocity, pauseable timers and IME composition guards ([controls](./controls.md), [motion](./motion.md)).
 2. **Accessibility floor:** `44x44px` touch targets, labeled icon actions, visible focus rings, measured contrast, reduced motion/transparency and mobile platform tells (`16px` inputs, `100dvh`, safe areas).
-3. **Layout stability:** reserved space for async loading, `tabular-nums` on changing figures and zero `font-weight` hover/active shifts.
-4. **Motion:** clear purpose, frequency fit, strong custom easing, `< 300 ms` budget, trigger-aware `transform-origin`, compositor-only properties and mid-flight interruptibility.
+3. **Layout stability:** reserved space for async loading, `tabular-nums` on changing figures and zero `font-weight` hover/active shifts ([break & CLS catalogs](./break-and-cls-catalogs.md)).
+4. **Motion:** clear purpose, frequency fit, strong custom easing, `< 300 ms` budget (`300 to 400 ms` page transitions), trigger-aware `transform-origin`, compositor-only properties and mid-flight interruptibility.
 5. **Spacing and hierarchy:** consistent spacing scale, aligned edges, dominant next action and domain restraint.
 6. **Typography:** size-specific optical tracking and leading, safe wrapping and real font weights.
 7. **Surface and depth:** concentric nested radii, consistent shadow vs hairline rules and adapted dark-mode surfaces ([visual system](./visual-system.md)).
-8. **Component API:** clear `value` vs `defaultValue` ownership, forwarded refs and ARIA attributes, and slot/children composition.
+8. **Component API:** clear `value` vs `defaultValue` ownership, forwarded refs and ARIA attributes, and slot/children composition (only when introducing a shared component).
+9. **Performance:** unbounded or `> 200`-row lists virtualized, images sized and lazy-loaded below the fold, zero per-frame render storms, and nothing blocking first paint.
+10. **Final polish:** custom `::selection`, scoped custom scrollbars (never page-wide), designed empty/error states, and `z-index` from a fixed scale or `isolation: isolate`.
 
-Rank general UI findings as **Blockers / Must fix**, **Should fix** and **Nits**, citing `file:line` and exact replacement values.
+### Escalation triggers (flag on sight)
+
+These 13 patterns are almost always defects; flag immediately without deliberation:
+1. `transition: all` (or Tailwind `transition-all`) - unbounded property animation.
+2. Hover-only access to a core action with no keyboard or touch equivalent.
+3. Icon-only button with no accessible label (`aria-label` or visually hidden text).
+4. Animating `width`, `height`, `margin`, `top`, or `left` instead of `transform` / `opacity`.
+5. `ease-in` on an entrance, hover, or press (`ease-in` is allowed only on a subtle exit of `<= 150 ms` paired with an `ease-out` enter).
+6. Animation on a keyboard shortcut, command-palette toggle, or `100+/day` action.
+7. Dynamic number or async value with no reserved space or `tabular-nums` (causes layout shift).
+8. `<input>` under `16px` where the primary pointer is coarse - iOS zooms on focus (a width breakpoint like `md:text-sm` does not count because an iPad is wide and still zooms; use `text-base pointer-fine:text-sm`).
+9. `z-index: 9999` or an arbitrary large `z-index` instead of a scale.
+10. Raster image scaled up (blurry on retina) or an untuned SVG dropped in at the wrong size.
+11. `font-weight` changing on hover or active (reflows text by a pixel).
+12. Unbounded list or list exceeding `200` rows rendered without virtualization.
+13. Missing `prefers-reduced-motion` handling on anything that moves.
+
+Lead general UI reviews with a one-line verdict (**Blocked**, **Approve with changes**, or **Ship it**, where **Blocked** means at least one finding breaks interaction or the accessibility floor), then rank findings as **Blocking**, **Should fix**, and **Nits**, citing `file:line` and exact replacement values. Approval is the absence of findings, not the absence of effort: if nothing is wrong, issue a clean **Ship it** rather than manufacturing nitpicks.
 
 For dedicated motion and animation diff reviews, enforce these **Ten Non-Negotiable Standards** and prefer earlier fixes on the **Remedial Preference Hierarchy** (`1. Delete -> 2. Reduce -> 3. Fix easing -> 4. Fix origin/physicality -> 5. Make interruptible -> 6. Move to compositor -> 7. Asymmetric timing -> 8. Polish -> 9. Accessibility & cohesion`):
 
 1. Justified purpose (reject "looks cool" on daily workflows).
 2. Frequency-appropriate (`100+/day` and keyboard actions stay at `0 ms`; live selection highlights track the cursor immediately).
-3. Responsive, strong custom easing (`ease-in` on UI is an automatic block; built-in named curves lack acceleration).
+3. Responsive, strong custom easing (`ease-in` on entrances/hovers/presses is an automatic block; allowed only on subtle exits `<= 150 ms` paired with an `ease-out` enter; built-in named curves lack acceleration).
 4. Sub-`300 ms` product UI matched to curve steepness; exits shorter and simpler than entries.
 5. Origin and physical correctness (trigger-anchored popovers, never `scale(0)`, press `scale(0.97)`, hover `1% to 2%` on an inner child).
 6. Interruptibility (transitions and springs over `@keyframes` on rapidly toggled UI; `useMotionValue` for `1:1` drags).
@@ -110,7 +129,7 @@ Trace the first size change upstream of the displaced element. Reserve media pro
 
 ## Release decision
 
-On a release pass (the pre-release sweep), check all applicable routes for these four failure groups:
+On a release pass (the pre-release sweep - see the full 9-lane fix-first procedure in [prod-prep-lanes](./prod-prep-lanes.md) and stress/CLS catalogs in [break-and-cls-catalogs](./break-and-cls-catalogs.md)), check all applicable routes for these four failure groups:
 
 - Unnamed controls, poor contrast, invisible focus, keyboard traps, inaccessible dismissal, hover dependence or motion without a reduced alternative.
 - Touch targets obscured by system insets or software keyboards, blocked zoom, lost input, repeated submissions, unclear destructive actions or recovery that discards work.
