@@ -10,6 +10,8 @@ header,.tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 header{padding:10px 16px;border-bottom:1px solid #d1d6d5;gap:10px}
 h1{font-size:17px;letter-spacing:-.02em;margin:0 auto 0 0;overflow-wrap:anywhere}
 button,select{font:inherit;min-height:40px;min-width:40px;background:white;color:inherit;cursor:pointer;border:1px solid #c5cdcc;border-radius:6px;padding:6px 12px}
+button{transition:transform 150ms cubic-bezier(.25,.46,.45,.94),background-color 150ms ease}
+button:active:not(:disabled){transform:scale(.97)}
 select{max-width:100%;min-width:0;font-size:16px;flex:0 1 22rem}
 button:focus-visible,select:focus-visible,main:focus-visible{outline:3px solid #2166b1;outline-offset:-3px}
 #play{background:#202929;color:white;border-color:#202929;font-weight:600}
@@ -52,7 +54,8 @@ dialog header{justify-content:space-between;position:sticky;top:0;background:whi
 @media(max-width:700px){.viewbar,#mix{padding:6px;gap:4px}.viewbar select{flex-basis:100%}button{padding-inline:9px}.branch button{padding:6px;font-size:14px}.panel section{padding:10px}}
 @media(pointer:coarse){button,select{min-height:44px;min-width:44px}}
 @media(max-width:700px){header{padding:8px;gap:6px}select{flex-basis:100%;width:100%}.tools{flex:1}#play{margin-left:auto}footer{padding:6px 10px}footer span:last-child{display:none}}
-@media(hover:hover){button:hover{background:#e8efee}#play:hover{background:#354c47}.frame:hover{outline:var(--ring) solid #1262b2}}
+@media(hover:hover) and (pointer:fine){button:hover:not(:disabled){background:#e8efee}#play:hover:not(:disabled){background:#354c47}.frame:hover{outline:var(--ring) solid #1262b2}}
+@media(prefers-reduced-motion:reduce){button{transition:background-color 150ms ease}button:active:not(:disabled){transform:none}}
 </style>
 <header>
   <h1 id="title"></h1>

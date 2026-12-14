@@ -31,6 +31,9 @@ The runtime is isolate-based and request-scoped. The Docker shape (long-lived pr
     "logs": { "enabled": true, "head_sampling_rate": 1 },
     "traces": { "enabled": true, "head_sampling_rate": 0.05 }
   },
+  "secrets": {
+    "required": ["<SECRET_KEY>"]
+  },
   "d1_databases": [
     { "binding": "DB", "database_name": "<db>", "database_id": "<id>", "migrations_dir": "migrations" }
   ],
@@ -40,6 +43,24 @@ The runtime is isolate-based and request-scoped. The Docker shape (long-lived pr
   "queues": {
     "producers": [{ "binding": "JOBS", "queue": "<queue>" }],
     "consumers": [{ "queue": "<queue>", "max_retries": 5, "dead_letter_queue": "<queue-dlq>" }]
+  },
+  "previews": {
+    "vars": { "ENVIRONMENT": "preview" },
+    "d1_databases": [
+      { "binding": "DB", "database_name": "<preview-db>", "database_id": "<preview-id>", "migrations_dir": "migrations" }
+    ],
+    "r2_buckets": [{ "binding": "FILES", "bucket_name": "<preview-bucket>" }],
+    "kv_namespaces": [{ "binding": "CACHE", "id": "<preview-kv-id>" }]
+  },
+  "env": {
+    "staging": {
+      "vars": { "ENVIRONMENT": "staging" },
+      "d1_databases": [
+        { "binding": "DB", "database_name": "<staging-db>", "database_id": "<staging-id>", "migrations_dir": "migrations" }
+      ],
+      "r2_buckets": [{ "binding": "FILES", "bucket_name": "<staging-bucket>" }],
+      "kv_namespaces": [{ "binding": "CACHE", "id": "<staging-kv-id>" }]
+    }
   }
 }
 ```
@@ -74,6 +95,7 @@ Finish every greenfield milestone by aligning documentation with verified realit
 
 ## Completion Criteria
 
+- [ ] `docs/DEPLOYMENT.md` includes a `Research log` line linking `.factory/research/08.md` with verified runtime limits, rollout/rollback commands, and any `Gap:` note.
 - [ ] `docs/DEPLOYMENT.md` names the chosen path and records pinned topology, trusted reverse proxy IP config or the Worker `compatibility_date`, process or request lifecycle behavior (`SIGTERM` drain on VPS; per-request limits and Queue retries on Workers), env var and secret names only, backup plus restore drill, observability destinations, and step-by-step rollback commands.
 - [ ] On the edge track, `wrangler.jsonc` declares bindings, `observability` with logs and traces sampling, `upload_source_maps`, required secrets, and a Preview configuration with isolated resources.
 - [ ] Every schema evolution follows Expand-Contract ordering so rolling back application binaries or Worker versions does not break live queries.

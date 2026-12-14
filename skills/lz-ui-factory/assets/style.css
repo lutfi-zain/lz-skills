@@ -1,5 +1,5 @@
 * {box-sizing:border-box}
-:root {--paper:#f7f7f2; --ink:#183832; --action:#125342}
+:root {--paper:#f7f7f2; --ink:#183832; --action:#125342; --ease-out-quad:cubic-bezier(.25,.46,.45,.94); --ease-out-quint:cubic-bezier(.23,1,.32,1)}
 body {margin:0; background:var(--paper); color:var(--ink); font: 1rem/1.5 system-ui, sans-serif}
 header {display:flex; justify-content:space-between; gap:1rem; padding:1.2rem 6%; border-bottom:1px solid #c3cdc3; font-weight:650}
 main {max-width:48rem; padding:clamp(2rem,9vh,6rem) 6% 3rem; margin:auto; box-sizing:content-box}
@@ -19,9 +19,11 @@ input:user-invalid {border-color:#a53912}
 .palette span:nth-child(3) {background:var(--action);color:white}
 strong {display:block; font-size:1.2rem}
 button,.samples span {background:var(--action); border:0; color:white; border-radius:6px; padding:.85rem 1.1rem; font:600 1rem system-ui}
-button {cursor:pointer}
+button {cursor:pointer;transition:transform 150ms var(--ease-out-quad),background-color 150ms ease}
+button:active:not(:disabled) {transform:scale(.97)}
 button:disabled {cursor:default;background:#dce2dc;color:var(--ink)}
 button.secondary,.samples .secondary {background:transparent; color:var(--action); text-decoration:underline; text-underline-offset:.22em}
 button:focus-visible {outline:3px solid #a53912; outline-offset:3px}
-@media(hover:hover){button:hover{background:#0b3930;color:white}}
+@media(hover:hover) and (pointer:fine){button:hover:not(:disabled){background:#0b3930;color:white}}
+@media(prefers-reduced-motion:reduce){button{transition:background-color 150ms ease}button:active:not(:disabled){transform:none}}
 @media(max-width:32rem){button {width:100%}}

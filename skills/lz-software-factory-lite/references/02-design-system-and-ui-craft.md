@@ -2,14 +2,14 @@
 
 Establish `DESIGN.md` and visual structure before implementing frontend components. Design for the actual work users perform on each screen (`Operate` operational dashboards, `Read` documents/portals, `Persuade` landing pages, or `Experience` showcases) using measurable visual physics rather than arbitrary styling defaults.
 
-### 0. Derive `DESIGN.md` From a Verified Reference
+## 0. Derive `DESIGN.md` From a Verified Reference
 
 `DESIGN.md` is a record of a visual system that was seen and checked, not a system invented while writing tokens. Before generating components:
 
-1. **Find the reference.** Use, in order of preference: an existing `DESIGN.md` in the repository, a rendered prototype board or canvas (from `lz-factory-prototype`, FigCraft, Doop, or Figma), or existing production screens. Inventing a visual direction in plain prose is the last option and must be stated as an assumption.
+1. **Find the reference.** Use, in order of preference: an existing `DESIGN.md` in the repository, a rendered prototype board or canvas (from `lz-ui-factory`, FigCraft, Doop, or Figma), or existing production screens. When running prototype-first for an unproven flow, Pillar 02 authors an initial `DESIGN.md` (marked provisional if no rendered frames exist yet) and then promotes the tokens validated in `lz-ui-factory` before Step 4.5 locks handoff. Inventing a visual direction in plain prose without a prototype pass is the last option and must be stated as an assumption.
 2. **Read the real values from the reference:** actual colors, type sizes, radii, spacing, and component states at desktop and `390px`, not the values the brief hoped for.
 3. **Record the source** at the top of `DESIGN.md` (path, link, or screenshot reference) and run the Step 2 research gate against that reference plus the accessibility target for the product type.
-4. **Route to `lz-factory-prototype`** when the flow is not yet proven: when screens, roles, or recovery states still need a map before a component library makes sense. `DESIGN.md` then consumes the verified frames and state inventory that come back, and Step 4.5 carries the result into OpenSpec.
+4. **Route to `lz-ui-factory` before handoff** when the flow is not yet proven: when screens, roles, or recovery states still need a map before a component library makes sense. Author initial Pillar 02 tokens in `DESIGN.md`, run `lz-ui-factory` in Step 4.5, promote the verified colors, type sizes, and component states back into `DESIGN.md`, and then carry the synced contract into OpenSpec.
 
 When the reference and the skill guidance conflict (for example the reference has 7 type sizes), fix the reference or document the exception; do not keep a token scale `DESIGN.md` claims but the UI ignores.
 
@@ -54,6 +54,6 @@ Strip template artifacts before finalizing design tokens or prototypes:
 
 - [ ] `DESIGN.md` defines Light and Dark OKLCH tokens with computed WCAG AA contrast ratios (`>= 4.5:1` / `>= 3:1`) inside sRGB gamut and `@media (forced-colors: active)` support.
 - [ ] Typographic scale (`5` steps), `tabular-nums`, constant hover weight, concentric or uniform corner system, and `z-index` scale are specified.
-- [ ] `DESIGN.md` names the verified UI reference it was derived from (existing `DESIGN.md`, prototype board, canvas, or production screens) and records it under the Step 2 research log.
+- [ ] `DESIGN.md` names the verified UI reference it was derived from (existing `DESIGN.md`, prototype board, canvas, or production screens) and includes a `Research log` line linking `.factory/research/02.md`.
 - [ ] Every core primitive documents `whenToUse`, `whenNotToUse`, and empty/skeleton/3-signal error states.
 - [ ] Worst-case bounds (`0`, `1`, `100+` items, long words) and `390x844` wrapping rules are verified free of horizontal overflow or decorative template artifacts.

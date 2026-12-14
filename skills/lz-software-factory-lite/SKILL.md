@@ -50,10 +50,12 @@ docs/
 └── adr/
     └── 0001-<decision>.md      # Conditional hard-to-reverse trade-off records
 openspec/
-├── proposal.md                 # Step 4.5 handoff: proposed change and copied Non-Goals
-├── design.md                   # Step 4.5 handoff: technical design of the change
-├── specs/<capability>/spec.md  # Step 4.5 handoff: capability deltas
-└── tasks.md                    # Step 4.5 handoff: ordered implementation checklist
+├── specs/                      # Synced main specs (maintained across changes)
+└── changes/<change-name>/
+    ├── proposal.md             # Step 4.5 handoff: proposed change and carried Non-Goals
+    ├── design.md               # Step 4.5 handoff: technical design of the change
+    ├── specs/<capability>/spec.md # Step 4.5 handoff: capability deltas
+    └── tasks.md                # Step 4.5 handoff: ordered implementation checklist
 GLOSSARY.md                     # Pillar 01: Canonical domain terms (implementation-free)
 DESIGN.md                       # Pillar 02: Perceptual OKLCH tokens, type scale, component rules
 .factory/
@@ -62,7 +64,7 @@ DESIGN.md                       # Pillar 02: Perceptual OKLCH tokens, type scale
 ├── decisions/
 │   ├── <pillar>.decision-data.json # Validated Decision Board payload (user language)
 │   └── index.html              # Standalone file:// HTML generated when choices are open
-└── prototype/<slug>/           # Optional prototype workspace produced by lz-factory-prototype
+└── prototype/<slug>/           # Optional prototype workspace produced by lz-ui-factory
 AGENTS.md                       # Pillar 08: Compact project rules, test commands, reference paths
 ```
 
@@ -102,14 +104,14 @@ For any pillar `01` to `08`, run all three steps:
 
 1. **Live primary research scoped to the pillar AND the product type.** Query official documentation, standards, or vendor limits that govern this pillar for this kind of product (for example: Cloudflare D1 storage and query limits for a serverless SaaS on Pillar 03; OTel Semantic Conventions and W3C Trace Context for Pillar 07 on a microservice product; WCAG 2.2 for Pillar 02 on a public portal). Record exact verified `https://` URLs. Pillar-level source families and product-type triggers are listed in the matrix inside `./references/research-and-comparisons.md`.
 2. **Specialist skill and MCP availability check.** Before writing judgment calls, check whether a specialist skill or connected MCP covers this pillar and use it when present. Concrete examples per pillar:
-   - `01`: `lz-factory-prototype`, `domain-modeling`.
-   - `02`: `doop-design`, `figcraft`, `impeccable`, `antislop-ui` (plus `design-taste-frontend` or `frontend-design` when shape rather than component is open).
+   - `01`: `lz-ui-factory`, `domain-modeling`.
+   - `02`: `lz-ui-factory`, `doop-design`, `figcraft`, `impeccable`, `antislop-ui` (plus `design-taste-frontend` or `frontend-design` when shape rather than component is open).
    - `03`: official DB/edge docs plus `figcraft` or `codebase-memory` to map the existing model.
    - `04`: `codebase-design` plus the official ORM/query-builder docs.
-   - `05`: `modern-web-guidance`, `web-design-guidelines`, `agent-browser`.
+   - `05`: `lz-ui-factory`, `modern-web-guidance`, `web-design-guidelines`, `agent-browser`.
    - `06`: advisory sources (OSV, GitHub Advisory Database, vendor CVE feeds) plus `npm audit` / `pip-audit` output on real lockfiles.
    - `07`: `tdd`, `agent-browser`, plus official observability stack docs (OTel, Cloudflare observability, Grafana stack).
-   - `08`: `openspec-propose` and its siblings for spec handoff, `writing-for-agents` for `AGENTS.md`.
+   - `08`: `openspec-propose` and its siblings for Step 4.5 spec handoff alongside Pillar 08 living docs, `writing-for-agents` for `AGENTS.md`.
 3. **No contract from memory.** Writing a contract, spec, schema, deployment runbook, or code **solely from memory or from this skill's static text is forbidden** when the governing official documentation has not been checked. If the skill text and the live docs disagree, the live docs win and the divergence is recorded.
 
 **Evidence the gate must produce.** Each completed pillar writes `.factory/research/<pillar>.md` (reuse the pillar number as the filename, for example `.factory/research/07.md`) before its contract is marked done. The file holds a `Research log` with:
@@ -125,7 +127,7 @@ When the environment has no web access, the gate still runs: record the `Gap:` l
 
 Whenever an active pillar presents open architectural or library trade-offs (`single` primary choice chained into compatible supporting libraries or multi-criteria evaluation):
 1. Read `./references/decision-board-contract.md` and inspect `./assets/decision-contract.schema.json`.
-2. Author `.factory/decisions/<pillar>.decision-data.json` strictly in the user's language (`lang` + all required `ui` keys), including beginner explanations, PRD fit rationale, verified doc URLs from the Step 2 log, and heuristic trade-off sections (`positive` / `negative`). The observability stack (traces, frontend error capture, product analytics) is a Decision Board step of its own whenever Pillar 07 is active; it is not implied by the framework or database choice.
+2. Author `.factory/decisions/<pillar>.decision-data.json` strictly in the user's language (`lang` + all required `ui` keys), including beginner explanations, PRD fit rationale, verified doc URLs from the Step 2 log, and heuristic trade-off sections (`positive` / `negative`). Whenever Pillar 07 is active, include at least three dedicated Decision Board steps (trace and log backend, frontend error capture, and product analytics) matching single-choice step semantics; these choices are not implied by the framework or database choice.
 3. Validate the JSON AND generate `.factory/decisions/index.html` using the zero-server Python CLI (it auto-locates `<SKILL_DIR>/assets/decision-board-fui.html` relative to the script):
 
 ```bash
@@ -150,30 +152,31 @@ Before generating application boilerplate for open pillars:
 Run this step when the product has a multi-screen journey that has not been rendered or walked through, when roles and recovery states are still argued in prose, or when the implementation will be large enough that a wrong flow is expensive to unwind. Skip it only when the flow is already proven by an existing, tested UI or the user explicitly accepts the risk.
 
 Order:
-1. Confirm the contract inputs exist and are current: `docs/PRD.md`, `docs/IA.md`, `DESIGN.md`, `docs/ARCHITECTURE.md`.
-2. Invoke `/lz-factory-prototype` with those documents. It freezes `scope.json`, renders real frames (offline board or a connected FigCraft/Figma/Doop canvas), and exercises ready/empty/loading/error states at desktop and `390px` mobile.
-3. Feed the verified prototype back into the contracts: update `docs/IA.md` routes and `DESIGN.md` components from what the prototype actually proves, not from the original assumption.
-4. Invoke `/openspec-propose` using the contracts plus the prototype output. This produces `openspec/proposal.md`, `openspec/design.md`, `openspec/specs/<capability>/spec.md`, and `openspec/tasks.md`.
-5. Every `Non-Goals` entry in `scope.json` is copied verbatim into `proposal.md` Non-Goals, with the same id or slug, so deferred scope cannot silently return during build.
+1. Confirm the contract inputs exist and are current: `docs/PRD.md`, `docs/IA.md`, `DESIGN.md` (authored in Pillar 02, or provisional tokens ready to be promoted from `lz-ui-factory` when prototype-first), `docs/ARCHITECTURE.md`.
+2. Invoke `/lz-ui-factory` with those documents. It freezes `scope.json` (the approved included product page inventory `{id, role, route, states}` with 1:1 parity against rendered pages), records exclusions with authority and reason in `brief.md`, renders real frames (offline board or a connected FigCraft/Figma/Doop canvas), and exercises each page's default/resting view plus required recovery/async states (`empty`, `loading`, `error`, or justified `exceptions`) at desktop and `390px` mobile.
+3. Feed the verified prototype back into the contracts: update `docs/IA.md` routes and promote the verified tokens and component contracts into `DESIGN.md` from what the prototype actually proves, not from the original assumption, before locking the handoff.
+4. Invoke `/openspec-propose` using the contracts plus the prototype output. This scaffolds change artifacts under `openspec/changes/<change-name>/` (`proposal.md`, `design.md`, `specs/<capability>/spec.md`, and `tasks.md`), while `openspec/specs/` holds synced main specs.
+5. Every `Out-of-Scope` / `Non-Goals` entry and excluded surface (with authority and reason) from `docs/PRD.md` and the prototype `brief.md` is copied verbatim into `openspec/changes/<change-name>/proposal.md` Non-Goals, with the same id or slug, so deferred scope cannot silently return during build.
 
 Handoff artifacts to name explicitly in the final report:
 
 | Artifact | Produced by | What it proves |
 |---|---|---|
-| `scope.json` | `lz-factory-prototype` | Frozen inventory of roles, routes, and excluded surfaces with authority and reason |
-| Prototype frames and board | `lz-factory-prototype` | The primary journey, alternates, and recovery states actually render |
-| `proposal.md` | `openspec-propose` | Proposed change, rationale, and Non-Goals carried over from `scope.json` |
-| `design.md` | `openspec-propose` | Technical design tied to `docs/ARCHITECTURE.md` |
-| `specs/<capability>/spec.md` | `openspec-propose` | Capability requirements the build must satisfy |
-| `tasks.md` | `openspec-propose` | Ordered implementation checklist for Step 5 |
+| `scope.json` | `lz-ui-factory` | Frozen approved included product page inventory (`{id, role, route, states}`) with 1:1 parity against rendered pages |
+| `brief.md` | `lz-ui-factory` | Prototype decision brief holding Non-Goals / excluded surfaces with authority and reason alongside `docs/PRD.md` |
+| Prototype frames and board | `lz-ui-factory` | The primary journey, alternates, default/resting views, and recovery states (`empty`, `loading`, `error`, or justified `exceptions`) actually render |
+| `openspec/changes/<change-name>/proposal.md` | `openspec-propose` | Proposed change, rationale, and Non-Goals / excluded surfaces carried over from `docs/PRD.md` and `brief.md` |
+| `openspec/changes/<change-name>/design.md` | `openspec-propose` | Technical design tied to `docs/ARCHITECTURE.md` |
+| `openspec/changes/<change-name>/specs/<capability>/spec.md` | `openspec-propose` | Capability requirements the build must satisfy (synced to `openspec/specs/` once archived) |
+| `openspec/changes/<change-name>/tasks.md` | `openspec-propose` | Ordered implementation checklist for Step 5 |
 
-If `lz-factory-prototype` or `openspec-propose` is unavailable in the environment, record that as a `Gap:` in `.factory/research/01.md` and name the missing handoff in the final report instead of simulating either tool's output.
+If `lz-ui-factory` or `openspec-propose` is unavailable in the environment, record that as a `Gap:` in the relevant pillar research log (`.factory/research/<pillar>.md`, specifically `.factory/research/02.md` for prototype/canvas tooling and `.factory/research/08.md` for OpenSpec workflow handoff) and name the missing handoff in the final report instead of simulating either tool's output.
 
 ### Step 5: Vertical-Slice Build, Hardening & Living Docs
 
 Load only the pillar reference file required for the active build step (`04` through `08`) and implement features as end-to-end vertical slices:
 1. Define public module seams (`04`), write failing tests from independent worked expectations (`07`), implement minimal code inside the seam, and verify green.
-2. Build accessible responsive views (`05`) verified at both desktop (`1440x900`) and mobile (`390x844`) with zero horizontal overflow, verified contrast, zero console errors, and `data-track` attributes attached as each component is created.
+2. Build accessible responsive views (`05`) using `lz-ui-factory` for primitive selection, optical typography, motion choreography, and `390px` mobile craft, verified at both desktop (`1440x900`) and mobile (`390x844`) with zero horizontal overflow, verified contrast, zero console errors, and `data-track` attributes attached as each component is created, then run the `lz-ui-factory` UI/motion diff review and pre-release sweep across all applicable routes.
 3. Wire the three observability streams selected by the Pillar 07 Decision Board (`07`), then enforce AppSec boundaries (`06`), CI checks (`07`), deployment plus observability verification and expand-contract rollouts (`docs/DEPLOYMENT.md`), and concise repository rules (`AGENTS.md`) (`08`).
 
 ## Critical Rules

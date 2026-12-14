@@ -9,7 +9,7 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import List, Set
+from typing import List, Optional, Set
 
 FORBIDDEN_PATTERNS = [
     ("em-dash character", re.compile("\u2014")),
@@ -31,7 +31,7 @@ FORBIDDEN_PATTERNS = [
 
 JSON_HTML_DASH_ESCAPE_RE = re.compile(r"\\u201[34]|&#821[12];|&[mn]dash;", re.IGNORECASE)
 
-TEXT_SUFFIXES = {".md", ".py", ".html", ".json", ".yml", ".yaml", ".txt"}
+TEXT_SUFFIXES = {".md", ".py", ".html", ".json", ".yml", ".yaml", ".txt", ".css", ".js"}
 
 
 def parse_frontmatter_description(fm: str) -> str:
@@ -178,7 +178,7 @@ def check_json_contracts(root: Path, require_jsonschema: bool, errors: List[str]
 
 
 def check_prototype_contracts(root: Path, require_jsonschema: bool, errors: List[str]) -> None:
-    skill_dir = root / "skills" / "lz-factory-prototype"
+    skill_dir = root / "skills" / "lz-ui-factory"
     assets_dir = skill_dir / "assets"
     scripts_dir = skill_dir / "scripts"
     schema_path = assets_dir / "board.schema.json"
@@ -188,14 +188,14 @@ def check_prototype_contracts(root: Path, require_jsonschema: bool, errors: List
 
     for path in (schema_path, board_path, scope_path, board_script):
         if not path.is_file():
-            errors.append(f"lz-factory-prototype: missing required file {path.relative_to(root)}")
+            errors.append(f"lz-ui-factory: missing required file {path.relative_to(root)}")
             return
 
     try:
         import json
         import importlib.util
     except ImportError as exc:
-        errors.append(f"lz-factory-prototype: standard library import failed: {exc}")
+        errors.append(f"lz-ui-factory: standard library import failed: {exc}")
         return
 
     try:
@@ -203,7 +203,7 @@ def check_prototype_contracts(root: Path, require_jsonschema: bool, errors: List
         board_data = json.loads(board_path.read_text(encoding="utf-8"))
         scope_data = json.loads(scope_path.read_text(encoding="utf-8"))
     except Exception as exc:
-        errors.append(f"lz-factory-prototype: invalid JSON asset: {exc}")
+        errors.append(f"lz-ui-factory: invalid JSON asset: {exc}")
         return
 
     try:
@@ -221,22 +221,35 @@ def check_prototype_contracts(root: Path, require_jsonschema: bool, errors: List
             }
             jsonschema.validate(instance=scope_data, schema=scope_schema)
         except Exception as exc:
-            errors.append(f"lz-factory-prototype: schema validation failed: {exc}")
+            errors.append(f"lz-ui-factory: schema validation failed: {exc}")
 
     prev_bytecode = sys.dont_write_bytecode
     sys.dont_write_bytecode = True
     try:
-        spec = importlib.util.spec_from_file_location("lz_factory_prototype_board", board_script)
+        spec = importlib.util.spec_from_file_location("lz_ui_factory_board", board_script)
         if spec is None or spec.loader is None:
-            errors.append(f"lz-factory-prototype: unable to load {board_script.relative_to(root)}")
+            errors.append(f"lz-ui-factory: unable to load {board_script.relative_to(root)}")
             return
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         mod.load(board_path)
     except Exception as exc:
-        errors.append(f"lz-factory-prototype: board.load failed: {exc}")
+        errors.append(f"lz-ui-factory: board.load failed: {exc}")
     finally:
         sys.dont_write_bytecode = prev_bytecode
+
+
+def scan_text_hygiene(path: Path, root: Optional[Path] = None) -> List[str]:
+    """Scan a single text file for forbidden tokens, paths, and non-ASCII dashes."""
+    errors: List[str] = []
+    raw = path.read_text(encoding="utf-8")
+    display_path = path.relative_to(root) if root is not None else path
+    for label, regex in FORBIDDEN_PATTERNS:
+        if regex.search(raw):
+            errors.append(f"{display_path}: forbidden {label} detected")
+    if path.suffix in {".json", ".html"} and JSON_HTML_DASH_ESCAPE_RE.search(raw):
+        errors.append(f"{display_path}: escaped em/en-dash entity detected")
+    return errors
 
 
 def check_hygiene(root: Path, errors: List[str]) -> None:
@@ -248,13 +261,7 @@ def check_hygiene(root: Path, errors: List[str]) -> None:
             continue
         if path.suffix not in TEXT_SUFFIXES:
             continue
-        raw = path.read_text(encoding="utf-8")
-        rel_path = path.relative_to(root)
-        for label, regex in FORBIDDEN_PATTERNS:
-            if regex.search(raw):
-                errors.append(f"{rel_path}: forbidden {label} detected")
-        if path.suffix in {".json", ".html"} and JSON_HTML_DASH_ESCAPE_RE.search(raw):
-            errors.append(f"{rel_path}: escaped em/en-dash entity detected")
+        errors.extend(scan_text_hygiene(path, root))
 
 
 def main(argv: List[str] | None = None) -> int:
