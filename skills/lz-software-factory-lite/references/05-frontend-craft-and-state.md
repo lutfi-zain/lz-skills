@@ -1,6 +1,6 @@
 # Pillar 05: Frontend Craft & State Integrity
 
-Build user interfaces that eliminate unnecessary re-renders, protect layout stability across loading states, behave predictably over keyboard and touch, and preserve responsiveness on constrained viewports.
+Build user interfaces that eliminate unnecessary re-renders, protect layout stability across loading states, behave predictably over keyboard and touch, and preserve responsiveness on constrained viewports. Consult `lz-ui-factory` whenever choosing or reviewing UI primitives (`package.json` audit), motion choreography, or `390px` mobile interaction craft.
 
 ## 1. Async Data Flow & State Integrity
 
@@ -17,7 +17,7 @@ Build user interfaces that eliminate unnecessary re-renders, protect layout stab
 
 - **100% Keyboard Reachability:** Every action reachable by mouse hover or click must work via `Tab`, `Enter`/`Space` activation, and `Escape` dismissal for overlays/dialogs.
 - **Focus Integrity:** Keep visible `:focus-visible` rings intact (never strip `outline: none` without a high-contrast replacement). Trap focus intentionally only inside open modal dialogs and restore focus back to a live trigger element (re-querying if needed) on close.
-- **No Hover-Only Secrets:** Never hide critical explanatory data or mandatory actions exclusively behind hover states. Treat hover as a progressive enhancement on fine pointers while keeping click/tap triggers (`View Details`, info buttons) directly accessible on touch and keyboard.
+- **No Hover-Only Secrets:** Never hide critical explanatory data or mandatory actions exclusively behind hover states. Treat hover as a progressive enhancement on fine pointers (`@media (hover: hover) and (pointer: fine)`) while keeping click/tap triggers (`View Details`, info buttons) directly accessible on touch and keyboard; follow `lz-ui-factory` primitive selection rules (inspect `package.json` before adding libraries and reuse Radix, Base UI, React Aria, or Vaul rather than hand-rolling focus traps or custom drawers) and hover/press intent guards.
 - **Real Disabled Semantics:** Disabled buttons must disable interaction in DOM semantics (`disabled`, `aria-disabled`) and communicate the requirement visually before submission.
 
 ## 3. Motion Restraint & Micro-Interaction Craft
@@ -26,6 +26,7 @@ Build user interfaces that eliminate unnecessary re-renders, protect layout stab
 - **GPU-Composited Properties Only:** Animate `transform` and `opacity` (plus brief color/border shifts on hover). Never apply `transition: all` or animate layout-triggering geometry (`width`, `height`, `top`, `left`, `margin`).
 - **Tactile Press & Interruptibility:** Apply subtle press feedback at `scale(0.97)` on deliberate buttons (skip scale bounce on high-frequency typing or repetitive rows). Prefer interruptible CSS transitions/springs over fixed restart-from-zero `@keyframes` on rapidly toggled UI.
 - **Reduced Motion Parity:** Wrap positional animations inside `@media (prefers-reduced-motion: reduce)` checks, preserving subtle opacity fades while dropping spatial travel and decorative movement.
+- **Choreography & Motion Audits:** For custom easing curves, multi-element choreography (single entrance per container, non-uniform staggered delays), gesture/spring physics, `60fps`/`120Hz` compositor budgets, or `Before | After | Why` motion diff reviews, defer to `lz-ui-factory`.
 
 ## 4. Layout Stability & Progressive Feedback
 
@@ -48,7 +49,7 @@ Product telemetry is a property of the component, set when the component is writ
 
 - **Hit Target Minimums:** Maintain at least `44x44px` interactive tap targets on touch views (expand compact buttons via negative-inset pseudo-elements without overlapping neighbors).
 - **Anti-Zoom Input Floor:** Set editable form inputs to `>= 16px` font-size in touch/coarse-pointer contexts so mobile Safari never auto-zooms on focus.
-- **Safe Area & Zero Horizontal Overflow:** Add `env(safe-area-inset-bottom)` clearance to sticky action bars and verify `document.documentElement.scrollWidth <= window.innerWidth` across `390px` viewports.
+- **Safe Area & Zero Horizontal Overflow:** Add `env(safe-area-inset-bottom)` clearance to sticky action bars (`100dvh` for dynamic shells, `100svh` for stable opening views), verify `document.documentElement.scrollWidth <= window.innerWidth` across `390px` viewports, and apply `lz-ui-factory` `390px` mobile platform checks (`visualViewport` keyboard offsets, touch-action guards, and Step 5 pre-release sweep).
 
 ## Completion Criteria
 

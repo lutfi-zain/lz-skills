@@ -16,9 +16,9 @@ Select the simplest topology satisfying `docs/PRD.md` scale and latency goals. D
 
 When choosing PostgreSQL (or relational SQL stores):
 1. **Money & Precision:** Store currency amounts either in integer minor units (`bigint` cents or integer base units matching the product's ISO-4217 currency) or exact fixed `numeric(18, 2)` when sub-unit tax/discount math is required. Document JS `Number.MAX_SAFE_INTEGER` boundaries and return formatted strings or serialized bigints across JSON APIs whenever minor units can exceed `2^53 - 1`. Never use binary floating-point (`float8`/`double`).
-2. **Timestamps:** Store temporal events in `timestamptz` (UTC) and convert to user timezone only at display/format edges. Lock immutable issued document timestamps once published rather than calling dynamic `NOW()` at render time.
+2. **Timestamps:** Store temporal events in `timestamptz` (UTC) on PostgreSQL, or ISO-8601 UTC `TEXT` / Unix epoch `INTEGER` on D1/SQLite, and convert to user timezone only at display/format edges. Lock immutable issued document timestamps once published rather than calling dynamic `NOW()` at render time.
 3. **Explicit Foreign Key Indexes:** PostgreSQL and SQL Server do **not** automatically index foreign-key columns. Add explicit `CREATE INDEX idx_<table>_<fk_col> ON <table>(<fk_col>)` on every foreign key (using `CREATE INDEX CONCURRENTLY` outside transactions when adding indexes to live populated tables).
-4. **Migration Lock Safety:** Prefix schema changes with explicit `SET lock_timeout = '2s';` so stalled transactions fail fast instead of queueing table locks across active traffic. Batch large backfills or purges in bounded chunks (`LIMIT 1000`) instead of single unbounded transactions.
+4. **Migration Lock Safety:** Prefix PostgreSQL schema changes with explicit `SET lock_timeout = '2s';` so stalled transactions fail fast instead of queueing table locks across active traffic (and use `PRAGMA busy_timeout` plus chunked `batch()` migrations on D1/SQLite). Batch large backfills or purges in bounded chunks (`LIMIT 1000`) instead of single unbounded transactions.
 5. **SARGable Filtering:** Design columns and queries so `WHERE` predicates operate on bare indexed columns (range checks `>= start AND < end`) instead of wrapping columns in functions like `LOWER(email)` or `DATE(created_at)` without matching expression indexes.
 6. **Constraint Enforcement:** Enforce invariants at the DB layer (`CHECK`, `UNIQUE`, `NOT NULL`, `ON DELETE RESTRICT` vs `CASCADE`) as defense-in-depth alongside application validation.
 
@@ -44,7 +44,7 @@ Required parity artifacts in `docs/ARCHITECTURE.md` when the engine is D1/SQLite
 3. **A negative test per tenant-owned table,** written with two tenants in the fixture, asserting that reading tenant B's row through tenant A's context returns empty or `403`/`404` rather than data.
 4. **A lint or review rule that fails** a route handler that references the database binding or a SQL literal directly.
 
-Keep the PostgreSQL path intact when PostgreSQL is the target: do not download tenant isolation to application code just because another product in the portfolio runs on D1.
+Keep the PostgreSQL path intact when PostgreSQL is the target: do not downgrade tenant isolation to application code just because another product in the portfolio runs on D1.
 
 D1-specific schema constraints to read from official docs during the Step 2 gate rather than assume: maximum columns per table and per query result, maximum string and blob size, maximum SQL statement length, maximum bound parameters per query, and whether a feature (for example `generated columns` or a specific `STRICT` behavior) matches the installed SQLite version.
 
@@ -66,6 +66,7 @@ Do not bloat the repository with ceremony ADRs for trivial libraries. Create an 
 
 ## Completion Criteria
 
-- [ ] `docs/ARCHITECTURE.md` captures topology boundaries, physical SQL DDL (explicit FK indexes, exact currency precision, `timestamptz`, `lock_timeout`), tenant isolation (PostgreSQL RLS path or the named D1/SQLite seam with `tenant_id NOT NULL`), API/DTO endpoints, and all `5` architectural/UML views.
+- [ ] `docs/ARCHITECTURE.md` includes a `Research log` line linking `.factory/research/03.md` (plus `.factory/research/07.md` in the observability section when Pillar 07 is active).
+- [ ] `docs/ARCHITECTURE.md` captures topology boundaries, physical SQL DDL (explicit FK indexes, exact currency precision, `timestamptz` and `lock_timeout` on PostgreSQL or ISO-8601 UTC text/integer epoch and `busy_timeout` / bounded `batch()` on D1/SQLite), tenant isolation (PostgreSQL RLS path or the named D1/SQLite seam with `tenant_id NOT NULL`), API/DTO endpoints, and all `5` architectural/UML views.
 - [ ] Every hard-to-reverse, non-obvious trade-off meets the 3-part filter and is recorded in `docs/adr/000N-<slug>.md`.
 - [ ] Schema DDL and route contracts align identically with `docs/PRD.md`, `docs/IA.md`, and `GLOSSARY.md`.

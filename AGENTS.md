@@ -35,15 +35,15 @@ scripts/
 # Run Python unit test suites for all skills
 # (includes test_skill_packaging.py: frontmatter version, per-pillar research matrix, dash hygiene)
 python3 -m unittest discover -s skills/lz-software-factory-lite/scripts -p "test_*.py" -v
-python3 -m unittest discover -s skills/lz-factory-prototype/scripts -p "test_*.py" -v
+python3 -m unittest discover -s skills/lz-ui-factory/scripts -p "test_*.py" -v
 
 # Cold-start test from outside the repository
 REPO_ROOT="$PWD"
 (cd /tmp && python3 "$REPO_ROOT/skills/lz-software-factory-lite/scripts/validate_decision_json.py" \
   "$REPO_ROOT/skills/lz-software-factory-lite/assets/decision-data.example.json" \
   --out /tmp/lz-decision-check.html)
-(cd /tmp && python3 "$REPO_ROOT/skills/lz-factory-prototype/scripts/board.py" \
-  "$REPO_ROOT/skills/lz-factory-prototype/assets/board.json" \
+(cd /tmp && python3 "$REPO_ROOT/skills/lz-ui-factory/scripts/board.py" \
+  "$REPO_ROOT/skills/lz-ui-factory/assets/board.json" \
   --out /tmp/lz-factory-check.html \
   --handoff /tmp/lz-factory-handoff.json)
 

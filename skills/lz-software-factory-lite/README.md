@@ -41,6 +41,8 @@ flowchart LR
     style P fill:#141517,stroke:#EB5A36,color:#F2F4F6
 ```
 
+In Step 2 (Pillars `01`, `02`, `05`), Step 4.5, and Step 5, `lz-software-factory-lite` pairs with `lz-ui-factory` (`/lz-ui-factory`) to freeze `scope.json` and `WORK/brief.md` before `/openspec-propose`, promote verified prototype tokens into `DESIGN.md`, guide accessible primitive selection and motion choreography, and close with the `390px` mobile and pre-release sweep.
+
 ## File Layout
 
 ```text
@@ -56,10 +58,10 @@ lz-software-factory-lite/
 ├── references/
 │   ├── 01-prd-and-information-architecture.md   # PRD cut line, Sitemap vs Nav, entities, glossary
 │   ├── 02-design-system-and-ui-craft.md         # OKLCH contrast, type scale, component boundaries
-│   ├── 03-architecture-data-and-uml.md          # Stack fit, PostgreSQL DDL rules, 5 UML views
+│   ├── 03-architecture-data-and-uml.md          # Topology, Postgres/D1 DDL & tenant parity, 5 UML views
 │   ├── 04-backend-resilience-and-seams.md       # Deep modules, outbox, retries, DTOs, body caps
-│   ├── 05-frontend-craft-and-state.md           # Waterfalls, abort/lock, motion, 390px touch floor
-│   ├── 06-security-isolation-and-appsec.md      # Auth/CSP/CORS, IDOR/RLS, SSRF IP pinning, uploads
+│   ├── 05-frontend-craft-and-state.md           # Waterfalls, abort/lock, data-track, 390px touch floor
+│   ├── 06-security-isolation-and-appsec.md      # Auth/CSP/CORS, RLS & D1 tenant seam, SSRF, masked PII
 │   ├── 07-observability-testing-and-cicd.md     # 3-stream OTel observability, funnels, seam TDD, CI
 │   ├── 08-deploy-ops-and-living-docs.md         # VPS/Docker and Cloudflare Workers tracks, rollback
 │   ├── decision-board-contract.md               # Authoring guide for multi-step JSON boards

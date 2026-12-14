@@ -26,7 +26,7 @@ Streams A and B share a **trace ID**. The browser generates the `traceparent` he
 - **Install global handlers early**, before the app framework mounts: `window.addEventListener('error', ...)`, `window.addEventListener('unhandledrejection', ...)`, and a framework `ErrorBoundary` that renders a fallback UI with a safe reload action. Capture `error.name`, `error.message`, the stack, route, release or commit SHA, and `trace_id`.
 - **Propagate the trace ID.** Generate or reuse the `traceparent` for in-flight API calls and attach the same `trace_id` to the error report. Without this link, an error card and a server span cannot be joined.
 - **Choose the receiver deliberately.** A collector endpoint (OTLP or a thin HTTP receiver), Sentry (cloud or self-hosted), or GlitchTip (lightweight, Sentry-compatible) all work. Pick by runtime, quota, and data location; record the choice on the Decision Board.
-- **Source maps are private build artifacts.** Upload them to the error tracker at deploy time and serve them only behind controlled access. Never place `.map` files in public static assets, never expose them through a public `sourceMappingURL`, and never ship them to the browser on a public route. Rotate delete or overwrite old maps per release so a leaked map cannot map a newer build.
+- **Source maps are private build artifacts.** Upload them to the error tracker at deploy time and serve them only behind controlled access. Never place `.map` files in public static assets, never expose them through a public `sourceMappingURL`, and never ship them to the browser on a public route. Rotate, delete, or overwrite old maps per release so a leaked map cannot map a newer build.
 - **Do not leak secrets in the fallback.** Error UI shows a short human message and a correlation id, never the internal stack.
 
 ### 1.3 Stream C: Product funnels, event naming, and PII
@@ -47,9 +47,9 @@ Only when the product calls an LLM, a RAG store, or an agent:
 
 ## 2. Decision Matrix: Observability Stack Per Product/Runtime Profile
 
-Fill this matrix into `docs/ARCHITECTURE.md` under `Observability & Analytics Stack Decision` and into the Pillar 07 Decision Board step. Each row needs a chosen tool, a reason tied to the PRD, and a verified official URL.
+Fill this matrix into `docs/ARCHITECTURE.md` under `Observability & Analytics Stack Decision` and across the Pillar 07 Decision Board steps (trace and log backend, frontend error capture, and product analytics). Each row needs a chosen tool, a reason tied to the PRD, and a verified official URL.
 
-| Runtime profile | Stream A (traces and logs) | Stream B (frontend errors) | Stream C (product analytics) | Watch out for |
+| Runtime profile / scope | Stream A (traces and logs) | Stream B (frontend errors) | Stream C (product analytics) | Watch out for |
 |---|---|---|---|---|
 | **Cloudflare Workers / Pages** | Native Workers Logs plus Workers Traces (`observability.logs`, `observability.traces`); export to any OTLP/JSON destination (Honeycomb, Grafana Cloud, Axiom, Sentry, and others) through an account-level destination, or `persist: false` for a third-party-only pipeline | Sentry, GlitchTip, or a Worker endpoint that forwards to the collector; `upload_source_maps` for server maps, private upload for browser maps | Analytics Engine write binding with the SQL API, or an external tracker | Traces have limited retention and head sampling; D1 `batch()` throughput depends on query duration; log data per request is capped |
 | **VPS / Docker** | Self-hosted OTel Collector with Prometheus (metrics), Loki (logs), and a trace backend such as Tempo, or a managed OTLP backend | Same browser SDK pointed at the self-hosted or managed receiver | Umami self-hosted for lightweight page and funnel events, or PostHog for deeper product analytics | Collector and storage need backup and retention; disk growth from logs; TLS and auth in front of the collector |

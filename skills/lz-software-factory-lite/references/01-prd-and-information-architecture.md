@@ -40,6 +40,7 @@ Establish a single domain language as terms solidify so code, SQL columns, UI la
 
 ## Completion Criteria
 
+- [ ] `docs/PRD.md`, `docs/IA.md`, and `GLOSSARY.md` each include a `Research log` line linking `.factory/research/01.md` with domain/regulatory sources, check date, specialist/MCP used, and any `Gap:` note.
 - [ ] `docs/PRD.md` locks core goal, personas/role matrix, explicit `In-Scope (MVP)` vs `Out-of-Scope` table, worst-case edge bounds (`0`, `1`, `100+`), and acceptance scenarios.
 - [ ] `docs/IA.md` separates Entities/Cardinality, Persistent vs Derived State Taxonomy, Sitemap/Routes, Visible Navigation, and Content-to-Screen attribute mapping.
 - [ ] `GLOSSARY.md` defines core domain terms and state invariants without synonyms or SQL/framework implementation jargon.

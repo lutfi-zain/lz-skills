@@ -6,6 +6,7 @@ Instantiate relevant sections into `./docs/` (and repo root `GLOSSARY.md`, `DESI
 
 ### `docs/PRD.md` Skeleton
 - `# Product Requirements Document: <Project Name>`
+- `Research log: .factory/research/01.md`
 - `## 1. Core Problem, Primary Outcome & Value Proposition`
 - `## 2. Personas, Environments & Role Access Matrix`
 - `## 3. Feature Scope: In-Scope (MVP) vs Out-of-Scope (Deferred Phase 2)`
@@ -14,6 +15,7 @@ Instantiate relevant sections into `./docs/` (and repo root `GLOSSARY.md`, `DESI
 
 ### `docs/IA.md` Skeleton
 - `# Information Architecture: <Project Name>`
+- `Research log: .factory/research/01.md`
 - `## 1. Entities, Attributes & Relationships` (`1:1`, `1:N`, `M:N`, nullability, `RESTRICT` vs `CASCADE`)
 - `## 2. State Taxonomy` (Persistent DB states vs derived query/UI states)
 - `## 3. Sitemap & Route Tree` (Routes, auth boundary, visible entity fields per screen)
@@ -21,9 +23,11 @@ Instantiate relevant sections into `./docs/` (and repo root `GLOSSARY.md`, `DESI
 - `## 5. External Touchpoints & Export Surfaces` (Mobile portal, deep links, downloadable documents)
 
 ### `GLOSSARY.md` Skeleton
+- `Research log: .factory/research/01.md`
 - Canonical domain nouns, actor names, state names, and domain invariants (implementation-free)
 
 ## Pillar 02: Design System & UI Contracts (`DESIGN.md`)
+- `Research log: .factory/research/02.md`
 - `## Source Reference`: the verified UI reference `DESIGN.md` was derived from (existing file, prototype board, canvas, or production screens) with date and link
 - Brand/surface palette in OKLCH + computed WCAG AA contrast table (`>= 4.5:1` / `>= 3:1`) for Light & Dark themes
 - 5-step typographic scale, font families, tabular numeral rule, and line measure bounds
@@ -33,8 +37,9 @@ Instantiate relevant sections into `./docs/` (and repo root `GLOSSARY.md`, `DESI
 
 ## Pillar 03: System Architecture, Data & UML (`docs/ARCHITECTURE.md`, `docs/adr/*.md`)
 - `# System Architecture: <Project Name>`
+- `Research log: .factory/research/03.md`
 - Topology diagram (Mermaid `flowchart`) with exact transport and proxy boundaries
-- Physical SQL DDL (PK/FK/UK constraints, `bigint` minor units or fixed numeric money, `timestamptz`, explicit FK indexes, `lock_timeout`)
+- Physical SQL DDL (PK/FK/UK constraints, `bigint` minor units or fixed numeric money, `timestamptz` and `lock_timeout` on PostgreSQL or ISO-8601 UTC text/integer epoch and `busy_timeout` / bounded `batch()` on D1/SQLite, explicit FK indexes)
 - Behavioral UML models (`Use Case`, `Activity` swimlanes, `Sequence` critical paths, `State Machine`)
 - Tenant isolation section: PostgreSQL `FORCE RLS` path (runtime role, `SET LOCAL`, `NULLIF`) or the named D1/SQLite query-builder seam with `tenant_id NOT NULL` and cross-tenant negative tests
 - API / endpoint contracts (method, path, request/response DTO schemas, error codes)
@@ -62,6 +67,7 @@ Instantiate relevant sections into `./docs/` (and repo root `GLOSSARY.md`, `DESI
 - Desktop (`1440x900`) and mobile (`390x844`, `scrollWidth <= innerWidth`) verified UI states
 
 ## Pillar 06: Security, Tenant Isolation & AppSec (`src/`, `supabase/` or migrations, `.env.example`)
+- `Research log: .factory/research/06.md` (advisory, audit, and RLS/D1 isolation evidence)
 - `Argon2id` password hashing, `HttpOnly`/`SameSite` cookies + CSRF guard, CORS allowlist
 - Strict CSP (`script-src` nonce/hash, `frame-ancestors 'none'`) & browser security headers
 - IDOR prevention + PostgreSQL `FORCE ROW LEVEL SECURITY` (`BYPASSRLS`-free runtime role, `SET LOCAL`, `NULLIF`), or D1/SQLite parity: one tenant-scoped query seam, `tenant_id NOT NULL`, no raw SQL in route handlers, cross-tenant negative tests
@@ -77,6 +83,7 @@ Instantiate relevant sections into `./docs/` (and repo root `GLOSSARY.md`, `DESI
 
 ## Pillar 08: Infrastructure, Deployment & Living Docs (`docs/DEPLOYMENT.md`, `AGENTS.md`)
 - `# Deployment & Operations Runbook: <Project Name>` (`docs/DEPLOYMENT.md`) skeleton:
+  - `Research log: .factory/research/08.md`
   - `## 1. Topology & Runtime`: chosen path, pinned image digests (VPS) or `compatibility_date` and bindings (Workers/Pages), TLS termination, trusted proxy IP config
   - `## 2. Lifecycle`: `SIGTERM` drain on VPS, per-request limits, Queue retries and dead-letter queue on Workers
   - `## 3. Configuration`: env var and secret names only (pointing to `.env.example`), `wrangler secret put` list or platform secret sync

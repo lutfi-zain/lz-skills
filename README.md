@@ -20,7 +20,7 @@
 [![Pi](https://img.shields.io/badge/Agent-Pi-EB5A36?style=flat-square)](https://github.com/earendil-works/pi)
 [![OpenCode](https://img.shields.io/badge/Agent-OpenCode-1C1D21?style=flat-square)](#installation)
 
-[Installation](#installation) | [Available Skills](#available-skills) | [How lz-software-factory-lite Works](#how-lz-software-factory-lite-works) | [How lz-factory-prototype Works](#how-lz-factory-prototype-works) | [Verification](#verification) | [Contributing](#contributing)
+[Installation](#installation) | [Available Skills](#available-skills) | [How lz-software-factory-lite Works](#how-lz-software-factory-lite-works) | [How lz-ui-factory Works](#how-lz-ui-factory-works) | [Verification](#verification) | [Contributing](#contributing)
 
 </div>
 
@@ -46,7 +46,7 @@ Install an individual skill:
 
 ```bash
 npx skills add lutfi-zain/lz-skills --skill lz-software-factory-lite
-npx skills add lutfi-zain/lz-skills --skill lz-factory-prototype
+npx skills add lutfi-zain/lz-skills --skill lz-ui-factory
 ```
 
 ## Available Skills
@@ -54,7 +54,7 @@ npx skills add lutfi-zain/lz-skills --skill lz-factory-prototype
 | Skill | Purpose | Entry | Reference Docs |
 |---|---|---|---|
 | [**lz-software-factory-lite**](./skills/lz-software-factory-lite/README.md) | 8-pillar greenfield planner and build guide with non-linear entry, a per-pillar research and specialist gate, OTel-native observability selection, standalone `file://` Decision Boards, schema validator, Cloudflare edge track, and ADRs | `/lz-software-factory-lite` | [SKILL.md](./skills/lz-software-factory-lite/SKILL.md) |
-| [**lz-factory-prototype**](./skills/lz-factory-prototype/README.md) | Greenfield product discovery and brownfield workflow redesign, user interviews, route reconciliation and a playable offline board or connected design canvas | `/lz-factory-prototype` | [SKILL.md](./skills/lz-factory-prototype/SKILL.md) |
+| [**lz-ui-factory**](./skills/lz-ui-factory/README.md) | Production frontend design engineering (UI/motion audits, Scout/Subtract/Audit motion ops, primitives, choreography, 60fps/CLS fixes) and greenfield/brownfield product discovery via a playable offline board or connected design canvas | `/lz-ui-factory` | [SKILL.md](./skills/lz-ui-factory/SKILL.md) |
 
 ## How lz-software-factory-lite Works
 
@@ -76,7 +76,7 @@ flowchart TD
     style HANDOFF fill:#141517,stroke:#EB5A36,color:#F2F4F6
 ```
 
-Step 2 runs every time a pillar activates, not once at the start: each pillar records a research log in `.factory/research/<pillar>.md` with verified official URLs, check dates, and the specialist skill or MCP it used. When a UI flow is unproven, Step 4.5 sends the contract documents through `lz-factory-prototype` and then `openspec-propose`, carrying `scope.json` Non-Goals into `proposal.md` before Step 5 begins.
+Step 2 runs every time a pillar activates, not once at the start: each pillar records a research log in `.factory/research/<pillar>.md` with verified official URLs, check dates, and the specialist skill or MCP it used. When a UI flow is unproven, Step 4.5 sends the contract documents through `lz-ui-factory` (freezing the approved included product page inventory `{id, role, route, states}` in `scope.json` with 1:1 parity against rendered pages) and then `openspec-propose`, carrying Non-Goals and excluded surfaces (with authority and reason) from `docs/PRD.md` and prototype `brief.md` into `openspec/changes/<change-name>/proposal.md` before Step 5 begins.
 
 Each pillar tracks a dedicated contract artifact and engineering standard:
 
@@ -91,18 +91,21 @@ Each pillar tracks a dedicated contract artifact and engineering standard:
 | `07` Observability, Testing & CI/CD | OTel traces with W3C `traceparent`, frontend errors with private source maps, `objek-aksi` funnels, stack decision matrix, seam TDD, Playwright + CI checks | OTel setup, error reporter, analytics, test suite, `.github/workflows/` |
 | `08` Infrastructure, Deployment & Living Docs | HTTPS reverse proxy with `SIGTERM` drain on VPS, or Cloudflare Workers/Pages with `wrangler.jsonc` and `wrangler rollback`, expand-contract rollouts, `AGENTS.md` | `docs/DEPLOYMENT.md`, `AGENTS.md` |
 
-## How lz-factory-prototype Works
+## How lz-ui-factory Works
 
-Whether shaping a new product or untangling an existing app, `lz-factory-prototype` walks through structured product discovery, compares competing layout and flow directions side by side, validates `scope.json` and `board.json` against required recovery states (`ready`, `empty`, `loading`, `error`), renders every desktop and mobile screen onto an offline playable canvas (or connected FigCraft, Figma, or Doop canvas), runs rendered accessibility audits (`Audit DOM`), and packages a verified developer handoff.
+`lz-ui-factory` operates in two modes without forcing a full canvas board on focused tasks. For granular frontend work, it delivers UI and motion diff reviews, codebase motion operations (*Scout*, *Subtract*, and 8-category *Audit* with self-contained plans), accessible primitives and Reanimated 4 or web choreography, 7-step dropped-frame and CLS fixes, or isolated variant/parameter tuning aids. For unproven greenfield or brownfield flows, it walks through discovery, freezes `scope.json` (with 1:1 parity against rendered pages) and `board.json` across default/resting and recovery states (`empty`, `loading`, `error`, or justified `exceptions`), renders desktop and `390px` mobile screens onto an offline playable canvas (or connected FigCraft, Figma, or Doop canvas), runs `Audit DOM`, and syncs verified tokens and contracts back into `DESIGN.md` and OpenSpec.
 
 ```mermaid
 flowchart LR
+    UI["UI Diff, Motion, or Component Task"] --> ENG["Granular Engineering & Audit"]
     BRIEF["Brief or Existing Routes"] --> INTERVIEW["Discovery Interview"]
     INTERVIEW --> COMPARE["Compare Directions & Mix"]
     COMPARE --> BOARD["scope.json & board.json"]
     BOARD --> CANVAS["Playable Board / Design Canvas"]
-    CANVAS --> VERIFY["Audit DOM & Task Handoff"]
+    CANVAS --> VERIFY["Audit DOM, DESIGN.md & OpenSpec Handoff"]
 
+    style UI fill:#141517,stroke:#EB5A36,color:#F2F4F6
+    style ENG fill:#1C1D21,stroke:#F2F4F6,color:#F2F4F6
     style BRIEF fill:#09090B,stroke:#F2F4F6,color:#F2F4F6
     style BOARD fill:#141517,stroke:#EB5A36,color:#F2F4F6
     style VERIFY fill:#1C1D21,stroke:#F2F4F6,color:#F2F4F6
@@ -119,8 +122,8 @@ python3 skills/lz-software-factory-lite/scripts/validate_decision_json.py \
   --out /tmp/decision-index.html
 
 # Playable prototype with responsive screens
-python3 skills/lz-factory-prototype/scripts/board.py \
-  skills/lz-factory-prototype/assets/board.json \
+python3 skills/lz-ui-factory/scripts/board.py \
+  skills/lz-ui-factory/assets/board.json \
   --out /tmp/shift-review.html \
   --handoff /tmp/shift-handoff.json
 ```
@@ -131,7 +134,7 @@ Every commit runs CI checks in [validate.yml](./.github/workflows/validate.yml) 
 
 ```bash
 python3 -m unittest discover -s skills/lz-software-factory-lite/scripts -p "test_*.py" -v
-python3 -m unittest discover -s skills/lz-factory-prototype/scripts -p "test_*.py" -v
+python3 -m unittest discover -s skills/lz-ui-factory/scripts -p "test_*.py" -v
 python3 scripts/validate_repo.py
 ```
 
