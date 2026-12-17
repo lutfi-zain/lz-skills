@@ -18,10 +18,12 @@ flowchart LR
 
 ## Two Operating Modes
 
-### 1. Granular On-Demand Frontend & Motion Engineering
+### 1. Granular On-Demand Frontend, Design System & Canvas MCP Engineering
 
-Stop cleanly at the requested deliverable without forcing a full canvas board:
+Stop cleanly at the requested deliverable without forcing a full offline canvas board:
 
+- **Design System Only (setup, audit & kitchen sink):** Standalone 4-part gated setup (`DESIGN.md` following the Google `DESIGN.md` spec via [DESIGN.md](./assets/DESIGN.md) + `scripts/ds-theme.ts` -> `<name>.meta.ts` -> `@shadcn/lint`/narrowed props -> `scripts/ds-validate.ts` + baseline + hook + CI), read-only 4-part audit with override probe and drift test, and optional `/kitchen-sink` gallery ([visual-system.md](./references/visual-system.md)).
+- **Canvas MCP-Only (zero local prototype artifacts):** Direct authoring on a connected Figma MCP, FigCraft MCP, or Doop MCP canvas without generating `.factory/prototype/`, `board.json`, or `preview.html`, verified via native MCP screenshots/audits ([adapters.md](./references/adapters.md), [handoff.md](./references/handoff.md)).
 - **Unslop design & writing passes:** Run the squint test, two-round subtract-first walk, 7-layer visual de-slop sweep, 4-layer writing/microcopy sweep, and voice POV checks ([unslop.md](./references/unslop.md)).
 - **UI & motion diff review and 9-lane prod prep:** Ranked findings (`Blockers / Should fix / Nits`), 10-dimension UI review (`Before | After | Why` + 3-tier lead verdict) ([evaluation.md](./references/evaluation.md)), or 9-lane production readiness sweep ([prod-prep-lanes.md](./references/prod-prep-lanes.md)).
 - **Codebase motion operations & Expo/Apple motion:** Read-only *Scout*, *Subtract* pruning, or 8-category *Audit* emitting `plans/NNN-short-slug.md` ([animation-audit-and-plans.md](./references/animation-audit-and-plans.md)), plus copy-ready web/gestures/interruption/LoAF recipes ([motion-recipes.md](./references/motion-recipes.md)) and Expo Reanimated 4 / Apple fluid motion ([expo-and-apple-motion.md](./references/expo-and-apple-motion.md)).
@@ -42,6 +44,8 @@ Produce linked artifacts from discovery through build verification:
 
 ## Try it
 
+- `/lz-ui-factory Set up our design system only: create DESIGN.md, ds-theme.ts, component .meta.ts files, and ds-validate.ts without building a prototype board.`
+- `/lz-ui-factory Design this checkout flow directly in Figma MCP only (no local preview.html or board.json).`
 - `/lz-ui-factory Review this PR UI diff for accessibility, layout stability, and motion regressions.`
 - `/lz-ui-factory Audit motion across src/components and produce self-contained execution plans.`
 - `/lz-ui-factory Build a reusable confirmation popover using our installed Radix primitives with origin-aware motion and 390px touch targets.`

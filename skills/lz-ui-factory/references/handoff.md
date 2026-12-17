@@ -1,6 +1,16 @@
 # Developer handoff and export
 
-## Produce a reproducible snapshot
+Choose the handoff branch that matches the delivery target. Do not generate local prototype artifacts (`board.json`, `preview.html`, `handoff.json`) when running in **Canvas MCP-Only Mode**.
+
+## Branch A: Canvas MCP-Only Handoff (Zero Local Artifacts)
+
+When authoring directly in Figma MCP, FigCraft MCP, Doop MCP, or another connected canvas without local HTML exports:
+
+1. Deliver the **Native receipt** directly in the response (or on a canvas index frame): provider, file/canvas URL or `.figcraft` path, revision, role and route, `page.state / viewport -> remote node ID` map, actual rendered bounds, verified interactions/flows, native screenshot/audit checks actually run, and any blockers.
+2. Skip `board.py`, `preview.html`, `handoff.json`, and local `Audit DOM`. Reconcile expected vs rendered frames directly against the agreed inventory and returned remote IDs.
+3. If `DESIGN.md` promotion is requested separately, write only the approved `DESIGN.md` / token files and nothing else locally.
+
+## Branch B: Offline Local Board Snapshot
 
 Run the same compiler once for the viewer and the layout contract, from any directory:
 

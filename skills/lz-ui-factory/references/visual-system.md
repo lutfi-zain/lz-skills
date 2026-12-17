@@ -45,18 +45,22 @@ For deeper prescriptive rules, see `./unslop.md` (de-slop pass), `./icons-and-ty
 
 ## Make reusable decisions enforceable
 
-Establish and enforce a design system in four gated parts, in strict order. Never start a later part before the earlier one is complete; the agent counts and proposes, while the user approves every merge, role name, and `whenNotToUse` / `Avoid` rule.
+Use this standalone **Design System Only** workflow whenever the requester asks to create, systematize, or audit a design system without building a full-app prototype board. Establish and enforce the system in four gated parts, in strict order. Never start a later part before the earlier one is complete; the agent counts and proposes, while the user approves every merge, role name, and `whenNotToUse` / `Avoid` rule.
+
+Start on a clean working tree so every generated file appears cleanly in `git status`. Inspect the actual files on disk (never git commit history) to locate the first unmet requirement across Parts 1 to 4 and resume there. State whether the project is an **existing codebase** or a **new project** (no UI code to count yet) before starting, and offer a focused commit at the end of each completed part so the user can stop and resume safely.
 
 ### Setup order (4 gated parts)
 
 1. **Part 1 - One source of truth (`DESIGN.md` + `scripts/ds-theme.ts`):**
-   - *Existing product:* Inventory all raw colors, type steps, radii, spacing, shadows, durations, and easings with counts and example locations. Shortlist merges when two values differ by `<= 0.02` in both OKLCH lightness and chroma and `<= 10` degrees in hue (skip the hue check when both chromas are `< 0.02`), or `<= 1px` for sizes and radii. Merge only when they perform the same job.
-   - *New product:* Ask product/audience, 1-2 visual references, accent color, mode (light/dark/both), and density; propose a minimal token set (`surface`, `content`, `border`, `accent`, `danger`, 5 type sizes, 3 radii, 2 shadows, 2 durations) and verify `>= 4.5:1` contrast.
-   - Author `DESIGN.md` under `150` lines of prose with YAML front matter (primitives + per-mode role mappings) and one bullet per role (`Use` line, plus `Avoid` naming `why` and `what to use instead` only for real observed mistakes). Have `scripts/ds-theme.ts` generate the active CSS `@theme` (or JS/TS token module) from `DESIGN.md`. Never use per-component `dark:` overrides.
+   - *Existing product:* Inventory all raw colors, type steps, radii, spacing, shadows, durations, and easings with counts and two example files each. If tokens already exist, map raw values onto them and preserve old token names under `deprecated` aliases in `DESIGN.md` so generated outputs keep legacy names resolving during migration. Shortlist merges when two values differ by `<= 0.02` in both OKLCH lightness and chroma and `<= 10` degrees in hue (skip the hue check when both chromas are `< 0.02`), or `<= 1px` for sizes and radii. Show all merge proposals as one sorted table per value kind and merge only when they perform the same job.
+   - *New product:* Ask in one message about product/audience, 1-2 visual references, accent color, mode (light/dark/both), and density; propose a minimal token set (`surface` page/raised/sunken, `content` primary/secondary/tertiary, `border` default/strong, `accent`, `danger`, 5 type sizes, 3 radii, 2 shadows, 2 durations, default spacing scale) and verify `>= 4.5:1` contrast for every `content` role on every surface it sits on. Write **no `Avoid` lines yet** on a new project; add them only after real misuse occurs on early screens.
+   - Author `DESIGN.md` following the [Google `DESIGN.md` specification](https://github.com/google-labs-code/design.md/blob/main/docs/spec.md) (see the starter template in `assets/DESIGN.md`): YAML front matter with primitives, per-mode role mappings (`{primitives.*}`), typography, radii, shadows, motion, and optional `deprecated` aliases, followed by prose under `150` lines with one bullet per role (`Use` line, plus `Avoid` naming `why` and `what to use instead` only for real observed mistakes) and a `Components` section listing reusable folders. If prose exceeds `150` lines, merge tokens before continuing.
+   - Write `scripts/ds-theme.ts` to generate the active CSS `@theme` block (Tailwind v4 namespaces: `--color-<role>`, `--spacing-*`, `--radius-*`, `--shadow-*`) and/or JS/TS token module directly from `DESIGN.md`, marked as generated at the top. Wire it into the app's active theme and run the project's type check and build. Never use per-component `dark:` overrides, and do not rewrite existing components in Part 1 (baselines handle legacy call sites in Parts 3 and 4). On a new project, optionally offer the `/kitchen-sink` gallery here before moving to Part 2.
 
 2. **Part 2 - Components with taste (`<name>.meta.ts`):**
-   - Confirm reusable component folders with the user and record them in `DESIGN.md`.
-   - For each component (most-imported first), write a co-located `<name>.meta.ts` using a shared `ComponentMeta` schema:
+   - Ask the user which folders hold reusable system components (`components/ui`, `packages/ui`) and confirm the component list before writing; never guess solely from import counts. Record the confirmed folders in the `Components` section of `DESIGN.md`.
+   - *New product:* Ask which screens will be built first and whether to start from an existing primitive library or from scratch; propose only the components those screens need, style them with Part 1 roles only, and draft `whenNotToUse` only for choices between two components on the list (such as `Button` vs `Link`, or `Dialog` vs `Popover`).
+   - *Existing product:* Search call sites for real recurring misuse before drafting `whenNotToUse` entries. Write a co-located `<name>.meta.ts` (most-imported first) using a shared `ComponentMeta` type:
      ```ts
      export const buttonMeta = {
        component: "Button",
@@ -76,25 +80,25 @@ Establish and enforce a design system in four gated parts, in strict order. Neve
        example: '<Button variant="primary">Save changes</Button>',
      } satisfies ComponentMeta;
      ```
-   - `limits` must be numeric (`maxLabelChars`, `maxPerView`), never prose. Include optional `allowedClasses` and `allowedStyles` when checked by the validator.
+   - Every `whenNotToUse` entry requires `when`, `why`, and `instead`. `limits` must be numeric (`maxLabelChars`, `maxPerView`), never prose. Include optional `allowedClasses` and `allowedStyles` when checked by the validator.
 
 3. **Part 3 - Verifiable styles (`@shadcn/lint` or narrowed props):**
-   - Start strict: callers may pass layout classes only (`margin`, `width`, `flex`).
-   - On Tailwind v4 + Node `20.19+` + ESLint `9.30+` or Oxlint `1.80+`, configure `shadcn/no-restyle`, `shadcn/no-raw-colors`, and `shadcn/no-arbitrary-values` (disabled inside the component folder, with `settings.shadcn.note` pointing to `DESIGN.md` and `.meta.ts`). On existing codebases, capture legacy findings in `eslint-suppressions.json` (or `"warn"` in Oxlint for validator gating).
+   - Start strict: callers may pass layout classes only (`margin`, `width`, `flex`). Loosen a component only when the user names a real screen that needs it.
+   - On Tailwind v4 + Node `20.19+` + ESLint `9.30+` or Oxlint `1.80+`, configure `shadcn/no-restyle`, `shadcn/no-raw-colors`, and `shadcn/no-arbitrary-values` (disabled inside the component folder, with `settings.shadcn.note` pointing to `DESIGN.md` and `.meta.ts`). Verify that the linter flags a temporary disallowed class on each reusable component before recording legacy suppressions. On existing codebases, capture legacy findings in `eslint-suppressions.json` (or `"warn"` in Oxlint for validator gating); on new projects, fix every finding immediately with zero suppressions.
    - Otherwise, enforce `allowedClasses` and `allowedStyles` in the validator and narrow forwarded `style` props (`Pick<React.CSSProperties, "margin" | "width">`) without dropping `className`.
 
 4. **Part 4 - Validator, baseline, hook, and CI (`scripts/ds-validate.ts`):**
-   - Read tokens and rules directly from `DESIGN.md` and `*.meta.ts` (never hardcode rules in the validator). Flag raw colors (suggesting a role only on exact match or within Part 1 merge threshold), unknown/deprecated tokens, raw HTML elements listed in `replaces` at call sites, broken numeric `limits`, stale generated theme files, and disallowed classes/styles. Print `file:line rule message` with `why` and `instead`.
-   - Record legacy violations in `ds-baseline.json` keyed by `{file, rule, sourceText}` with a count (never by line number). Lower counts automatically on local runs and fail CI on new errors or stale higher counts.
-   - Wire `scripts/ds-validate.ts --hook` into `.claude/settings.json` (`PostToolUse` on `Edit|MultiEdit|Write`, exiting `2` on new errors so the agent fixes them before continuing) and run the full check in CI.
+   - Read tokens and rules directly from `DESIGN.md` and `*.meta.ts` (never hardcode rules in the validator). Flag raw colors (suggesting a role only on exact match or unambiguous Part 1 merge threshold; when multiple roles match, list them and ask to choose by job), unknown or deprecated tokens, raw HTML elements listed in `replaces` at call sites, broken numeric `limits`, stale generated theme files (always fail; never baseline), and disallowed classes/styles. Deduplicate findings when the linter and validator flag the same issue at the same location so one mistake produces one diagnostic. Print `file:line rule message` with `why` and `instead`.
+   - Record legacy violations in `ds-baseline.json` keyed by `{file, rule, sourceText}` with a count (never by line number); commit an empty `{}` baseline on new projects so the same code path runs everywhere. Lower counts automatically on local runs (and only for the edited file in `--hook` mode) and fail CI on new errors or stale higher counts.
+   - Wire `scripts/ds-validate.ts --hook` into `.claude/settings.json` (`PostToolUse` on `Edit|MultiEdit|Write`, skipping non-UI files, exiting `2` on new errors so the agent fixes them immediately) and run the full check in CI. For agents without a post-edit hook, document the validator command in `AGENTS.md` and report Part 4 as `Partial` for those agents.
 
 ### Auditing an existing design system
 
-Score each of the 4 parts as **Missing**, **Partial** (exists but misses any Solid condition), or **Solid**, and rank fixes bottom-up (lowest non-Solid part first):
+Score each of the 4 parts as **Missing**, **Partial** (exists but misses any Solid condition), or **Solid**, and rank fixes bottom-up (lowest non-Solid part first, listing at most 3 next fixes with target file paths). Keep audits read-only on the user's working tree:
 
 - **Evidence counts:** Report exact counts with `file:line` locations (independent token sources, primitive vs role usage, raw values, `dark:` overrides, missing `.meta.ts`, passthrough `className`/`style`).
-- **3-component override probe:** In a disposable `git worktree` (with uncommitted state copied and dependencies installed), edit calls to the 3 most-imported reusable components with a disallowed override (e.g. padding on `Button`, shadow on `Card`). Confirm the policy diagnostic fires and names the fix, then restore before the drift test.
-- **Standardized drift test:** In the clean worktree, run a fresh agent with zero prior context using the prompt: `"Build a settings screen for notification preferences. Use our existing components."` Record caught-and-fixed errors versus escaped drift, attribute each escaped mistake to its root Part gap, and remove the worktree afterward.
+- **3-component override probe:** In a disposable `git worktree` (with staged, unstaged, and untracked changes copied in and dependencies installed), edit calls to the 3 most-imported reusable components with a disallowed override (e.g. padding on `Button`, shadow on `Card`). Confirm the component-policy diagnostic fires and names the fix, then restore before the drift test.
+- **Standardized drift test:** In the clean worktree, run a fresh agent with zero prior context using the prompt: `"Build a settings screen for notification preferences. Use our existing components."` Record caught-and-fixed errors versus escaped drift, attribute each escaped mistake to its root Part gap, and remove the worktree afterward. If a fresh agent cannot be launched, disclose the missing evidence instead of guessing.
 
 ## Inspect the system together
 
